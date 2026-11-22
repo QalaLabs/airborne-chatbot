@@ -7,6 +7,7 @@ from typing import Dict, Any, List, Optional
 from backend.rag_pipeline import rag_pipeline
 from backend.models.student_profile import StudentPersona
 from backend.agents.router import IntentRouter
+from backend.services.gemini_service import gemini_service
 
 DEFAULT_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
@@ -77,6 +78,9 @@ class AviationAIEngine:
         self.kb = self._load_kb()
         self.api_key = os.environ.get("GEMINI_API_KEY", DEFAULT_GEMINI_KEY)
         self.router = IntentRouter(kb_path=self.kb_path, api_key=self.api_key)
+        # Google ADK Supervisor Orchestrator
+        from backend.adk.supervisor import AirborneADKSupervisor
+        self.adk_supervisor = AirborneADKSupervisor(kb_path=self.kb_path, api_key=self.api_key)
 
     def _load_kb(self) -> Dict[str, Any]:
         with open(self.kb_path, "r", encoding="utf-8") as f:
@@ -165,48 +169,32 @@ class AviationAIEngine:
         }
 
     def generate_with_gemini(self, question: str, context_chunks: List[Dict[str, Any]]) -> Optional[str]:
-        """Calls Gemini Flash REST API with retrieved DGCA textbook excerpts"""
-        api_key = os.environ.get("GEMINI_API_KEY", self.api_key)
-        if not api_key:
-            return None
-
+        """Calls Gemini Model Service (Vertex AI gemini-3.1-flash-lite / Gemini API) with retrieved DGCA textbook excerpts"""
         formatted_context = "\n\n".join([
             f"--- [Textbook: {c['book_title']}, Page {c['page_number']}, Subject: {c['subject']}] ---\n{c['text']}"
             for c in context_chunks
         ])
-
         system_instruction = (
-            "You are the Senior Flight Ground Instructor at Airborne Aviation Academy (DGCA Approved Pilot Training Institute). "
-            "A student pilot has asked a question. Explain it thoroughly, accurately, and professionally based on the provided verified DGCA textbook excerpts. "
-            "You MUST prominently state at the very beginning of your answer which textbook was referred to from the background: "
-            "'📖 **Referred Background Source Book:** [Book Title], Page [Page Number] ([Subject])'. "
-            "Always cite the textbook title and page numbers in bold (e.g. **Oxford Aviation Academy: Meteorology, Page 135**). "
-            "Use clear markdown headings, bullet points, and formulas where applicable. "
-            "If the question is in Hindi or Hinglish, answer in polite, clear Hinglish."
+            "You are the Senior Flight Ground Instructor and Mentor at Airborne Aviation Academy (DGCA Approved Pilot Training Institute). "
+            "A student pilot or parent has asked a question. "
+            "Follow this strict RAG response flow: "
+            "1. FIRST FIND AND QUOTE THE TOPIC: Identify the exact Subject and Topic from the textbook excerpts, and prominently quote it at the start (e.g. '📖 **Subject & Topic:** [Subject] — [Topic]'). "
+            "2. Prominently cite the referred source: '📖 **Referred Background Source Book:** [Book Title], Page [Page Number] ([Subject])'. "
+            "3. EXPLAIN THE TOPIC: Explain the concept clearly, accurately, and professionally based strictly on the provided DGCA textbook excerpts. "
+            "4. DIAGNOSTIC FOLLOW-UP QUESTION: Conclude by asking: 'Do you face issue in {Subject} — {Topic}?' (or naturally adapted: 'Do you face issues in {Subject}, particularly with {Topic}?'). "
+            "5. HUMAN TONE FORMULATION: Like an empathetic human mentor, try to genuinely know the person and formulate the conversation to match their tone (ambitious student, concerned parent, formal English, or friendly Hinglish)."
         )
 
-        user_prompt = f"{system_instruction}\n\nStudent Question: {question}\n\nVerified DGCA Textbook Excerpts:\n{formatted_context}"
+        user_prompt = f"Student Question: {question}\n\nVerified DGCA Textbook Excerpts:\n{formatted_context}"
 
-        payload = {
-            "contents": [{"parts": [{"text": user_prompt}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1000}
-        }
-
-        try:
-            req = urllib.request.Request(
-                GEMINI_API_URL,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json", "X-goog-api-key": api_key}
-            )
-            with urllib.request.urlopen(req, timeout=12.0) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                candidates = data.get("candidates", [])
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts", [])
-                    if parts:
-                        return parts[0].get("text", "")
-        except Exception as e:
-            print(f"[AI Engine] Gemini API error: {e}")
+        response = gemini_service.generate(
+            prompt=user_prompt,
+            system_instruction=system_instruction,
+            temperature=0.2,
+            max_output_tokens=1200
+        )
+        if response:
+            return response
 
         return None
 
@@ -466,8 +454,11 @@ class AviationAIEngine:
         return None
 
     def answer_query(self, message: str, persona: StudentPersona = StudentPersona.GROUND_SCHOOL_CADET) -> Dict[str, Any]:
-        """Processes student query using modular EduBot IntentRouter with Persona context"""
-        return self.router.route_and_process(message, persona=persona)
+        """Processes student query using modular Google ADK Supervisor with Persona context"""
+        from backend.adk.base import ADKAgentContext
+        persona_val = persona.value if hasattr(persona, "value") else str(persona)
+        ctx = ADKAgentContext(student_id="active_cadet", session_id="active_session", persona=persona_val)
+        return self.adk_supervisor.run(message, context=ctx)
 
     def _legacy_answer_query(self, message: str) -> Dict[str, Any]:
         """Legacy direct procedural query processor"""

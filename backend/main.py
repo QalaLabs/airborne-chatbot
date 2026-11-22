@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
 
-from backend.session_manager import session_manager
+from backend.services.firestore_session_manager import cloud_session_manager as session_manager
 from backend.ai_engine import ai_engine
 from backend.models.student_profile import StudentPersona
 

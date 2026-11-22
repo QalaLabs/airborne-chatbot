@@ -76,7 +76,10 @@ class TestAirborneChatbot(unittest.TestCase):
 
     def test_rag_integrated_answer(self):
         answer = ai_engine.answer_query("What is aerodynamic stall and angle of attack?")
-        self.assertIn("DGCA Textbook Doubt Resolution", answer["answer"])
+        self.assertTrue(
+            "DGCA Textbook Doubt Resolution" in answer["answer"]
+            or "Referred Background Source Book" in answer["answer"]
+        )
         self.assertIn("Referenced DGCA Textbooks", answer["answer"])
 
     def test_complex_escalation_detection(self):

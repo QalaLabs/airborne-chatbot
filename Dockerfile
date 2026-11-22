@@ -17,8 +17,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy backend code, static assets, pre-indexed RAG database, and configs
+# Copy backend code, app code, static assets, pre-indexed RAG database, and configs
 COPY backend/ ./backend/
+COPY app/ ./app/
 COPY static/ ./static/
 COPY data/ ./data/
 COPY run.py .

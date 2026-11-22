@@ -7,6 +7,7 @@ from backend.rag_pipeline import rag_pipeline
 from backend.models.student_profile import StudentPersona
 from backend.raptor_module import raptor_engine
 from backend.agents.quiz_engine import quiz_engine
+from backend.services.gemini_service import gemini_service
 
 DEFAULT_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
@@ -41,10 +42,6 @@ class TheoryTutorAgent:
         self.last_page: Optional[int] = None
 
     def generate_with_gemini(self, question: str, context_chunks: List[Dict[str, Any]], persona: StudentPersona) -> Optional[str]:
-        api_key = os.environ.get("GEMINI_API_KEY", self.api_key)
-        if not api_key:
-            return None
-
         formatted_context = "\n\n".join([
             f"--- [Textbook: {c['book_title']}, Page {c['page_number']}, Subject: {c['subject']}] ---\n{c['text']}"
             for c in context_chunks
@@ -68,27 +65,16 @@ class TheoryTutorAgent:
             "End with: '📚 **Referenced DGCA Textbooks:** [Book Title] (Page [Number])'."
         )
 
-        user_prompt = f"{system_instruction}\n\nStudent Question: {question}\n\nVerified DGCA Textbook Excerpts:\n{formatted_context}"
-        payload = {
-            "contents": [{"parts": [{"text": user_prompt}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1000}
-        }
+        user_prompt = f"Student Question: {question}\n\nVerified DGCA Textbook Excerpts:\n{formatted_context}"
 
-        try:
-            req = urllib.request.Request(
-                GEMINI_API_URL,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json", "X-goog-api-key": api_key}
-            )
-            with urllib.request.urlopen(req, timeout=12.0) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                candidates = data.get("candidates", [])
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts", [])
-                    if parts:
-                        return parts[0].get("text", "")
-        except Exception as e:
-            print(f"[Theory Tutor] Gemini API synthesis error: {e}")
+        response = gemini_service.generate(
+            prompt=user_prompt,
+            system_instruction=system_instruction,
+            temperature=0.2,
+            max_output_tokens=1200
+        )
+        if response:
+            return response
 
         return None
 
