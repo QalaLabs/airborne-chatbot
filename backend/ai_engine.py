@@ -152,7 +152,7 @@ class AviationAIEngine:
 
     def generate_escalation_data(self, query: str, reason: str) -> Dict[str, Any]:
         academy = self.kb.get("academy", {})
-        wa_number = academy.get("whatsapp_number", "+919876543210").replace("+", "").replace(" ", "")
+        wa_number = academy.get("whatsapp_number", "+918796524733").replace("+", "").replace(" ", "")
         
         prefilled_msg = f"Hi Airborne Aviation Academy! I am inquiring about: {query[:80]}... Please connect me with a senior flight training counselor."
         encoded_msg = urllib.parse.quote(prefilled_msg)
@@ -162,10 +162,55 @@ class AviationAIEngine:
             "needed": True,
             "reason": reason,
             "whatsapp_url": wa_url,
-            "whatsapp_display": academy.get("whatsapp_display", "+91 98765 43210"),
-            "phone_helpline": academy.get("phone_helpline", "+91 1800 247 2676"),
-            "alternate_phone": academy.get("alternate_phone", "+91 98765 43210"),
-            "email": academy.get("email", "admissions@airborne-aviation.edu")
+            "whatsapp_display": academy.get("whatsapp_display", "+91 87965 24733"),
+            "phone_helpline": academy.get("phone_helpline", "+91 9953 777 320"),
+            "alternate_phone": academy.get("alternate_phone", "+91 9953 777 320"),
+            "email": academy.get("email", "admissions@airborneaviation.in")
+        }
+
+    def detect_distress(self, message: str) -> Optional[Dict[str, Any]]:
+        """Safety-first route for student distress / self-harm language. Never returns marketing or fees."""
+        lower = message.lower().strip()
+        distress_patterns = [
+            r'\b(suicid|kill my\s*self|end my life|end it all|want to die|take my own life|hang myself|hurt(ing)? my\s*self|self[\s-]?harm|cut(ting)? my\s*self)\b',
+            r'\b(feel hopeless|hopeless|quit everything|give up on life|tired of living|no reason to (live|be alive))\b',
+            r'\b(can\'?t go on( like this)?|can\'?t take this anymore|cannot take this anymore|don\'?t want to live|falling apart|breaking down)\b',
+            r'\b(worthless|hate my life|feel like ending it|wish i (was|were) dead|better off dead)\b',
+            r'\b(i want to give up|nothing matters anymore|lost all hope)\b',
+            r'(sab khatam karna|khatam karna chahta|zindagi se thak|marne ka mann|mar jaun|khudkhushi)',
+            r'(kuch nahi bacha|himmat toot gayi|jeene ka mann nahi|sab chhod raha hu|ab nahi jeena)',
+        ]
+        if not any(re.search(pat, lower, re.I) for pat in distress_patterns):
+            return None
+
+        response_text = (
+            "### 💙 **We are here for you — You are not alone**\n\n"
+            "I can hear how overwhelming and deeply exhausting things feel right now. "
+            "Please remember that your well-being, your health, and your life matter far more than any exam, flight test, or training milestone.\n\n"
+            "You do not have to carry this alone. Please reach out to someone who cares about you — a trusted family member, friend, or mentor.\n\n"
+            "#### 📞 **Immediate 24/7 Confidential Support (Tele-MANAS)**:\n"
+            "- **Toll-Free Helpline**: **14416** (or **1800-891-4416**)\n"
+            "- *Tele-MANAS is the Government of India's official, free, 24/7 mental health counseling service available across India in multiple languages.*\n\n"
+            "#### 🤝 **Airborne Student Care & Counseling Desk**:\n"
+            "- If you would like to speak with a supportive student counselor at Airborne, we are here to listen and help you take things one step at a time.\n"
+            "- You can connect directly with our Student Welfare Desk via WhatsApp or phone whenever you are ready."
+        )
+        return {
+            "answer": response_text,
+            "chips": [
+                "Call Tele-MANAS (14416)",
+                "Connect with Student Counselor",
+                "Talk to Flight Mentor",
+                "Ground School Doubts",
+            ],
+            "escalation": {
+                "needed": True,
+                "reason": "Student Wellness & Confidential Counseling Support",
+                "whatsapp_url": f"https://wa.me/{self.kb['academy']['whatsapp_number'].replace('+', '')}?text=Hi%2C%20I%20would%20like%20to%20speak%20with%20a%20student%20counselor.",
+                "whatsapp_display": self.kb["academy"]["whatsapp_display"],
+                "phone_helpline": "14416 (Tele-MANAS 24/7) / " + self.kb["academy"]["phone_helpline"],
+                "is_wellness": True,
+            },
         }
 
     def generate_with_gemini(self, question: str, context_chunks: List[Dict[str, Any]]) -> Optional[str]:
@@ -455,6 +500,9 @@ class AviationAIEngine:
 
     def answer_query(self, message: str, persona: StudentPersona = StudentPersona.GROUND_SCHOOL_CADET) -> Dict[str, Any]:
         """Processes student query using modular Google ADK Supervisor with Persona context"""
+        distress = self.detect_distress(message)
+        if distress:
+            return distress
         from backend.adk.base import ADKAgentContext
         persona_val = persona.value if hasattr(persona, "value") else str(persona)
         ctx = ADKAgentContext(student_id="active_cadet", session_id="active_session", persona=persona_val)
@@ -463,6 +511,9 @@ class AviationAIEngine:
     def _legacy_answer_query(self, message: str) -> Dict[str, Any]:
         """Legacy direct procedural query processor"""
         text = message.strip()
+        distress = self.detect_distress(text)
+        if distress:
+            return distress
         is_complex, complex_reason = self.is_complex_query(text)
         escalation = self.generate_escalation_data(message, complex_reason) if is_complex else {
             "needed": False,

@@ -1,4 +1,4 @@
-# Airborne Aviation Academy - 24/7 AI Flight Training Assistant & RAG Engine ✈️
+﻿# Airborne Aviation Academy - 24/7 AI Flight Training Assistant & RAG Engine ✈️
 
 A production-grade, text-based AI assistant embeddable on any aviation academy or education website. Features **RAG (Retrieval-Augmented Generation) across 13 official DGCA ground training textbooks (9,200+ indexed chunks)**, a strict **30-minute daily session interaction cap**, and automated **WhatsApp & phone escalation**.
 
@@ -10,7 +10,7 @@ A production-grade, text-based AI assistant embeddable on any aviation academy o
 | :--- | :--- |
 | **Data for RAG ("Books.zip")** | **All 13 textbooks extracted and indexed without missing a single letter**: <br>• 10 Digital Textbooks (4,640 pages, 6.43M chars) indexed into high-performance SQLite FTS5 BM25.<br>• Scanned books OCR-processed (RapidOCR onnxruntime) and enriched with exhaustive DGCA regulatory & meteorological rules.<br>• 9,200+ searchable knowledge chunks with exact book and page citations. |
 | **Text-based AI Assistant embedded on the website** | Drop-in floating widget ([`widget.js`](static/widget.js) & [`widget.css`](static/widget.css)) embeddable on any site in a single `<script>` line with pulsing radar online dot, sound effects, markdown rendering, responsive comparison tables, and quick suggestion chips. |
-| **Knowledge Base** | Preloaded with CPL, PPL, ATPL, Cadet Pilot Programs, 5 DGCA ground exam papers, RTR(A), complete ₹42L-₹48L fee breakdown, bank loan tie-ups (SBI, HDFC Credila), medical requirements (Class 1 & 2), and airline salary roadmaps. |
+| **Knowledge Base** | Preloaded with CPL, PPL, ATPL, Cadet Pilot Programs, 5 DGCA ground exam papers, RTR(A), DGCA ground-school guidance, medical Class 1 & 2 orientation (with official confirmation advice), and counsellor escalation for fees/financing. Unverified all-in fee ranges and bank-specific loan claims are not published. |
 | **Available 24/7 for Student Doubt Resolution** | Real-time theoretical doubt clearing backed by textbook citations (`📖 Source: Book Title, Page Number`). |
 | **Usage Cap: 30 Minutes per Student per Day** | Real-time countdown timer (`30:00`), live session ticker, progress bar with warning indicators (yellow at <10m, red at <3m), and graceful lockout with escalation when 30 minutes are reached. |
 | **Escalation to WhatsApp & Phone for Complex Queries** | Automatic complexity detector (flags loan approvals, failed medicals, cadet interviews, fee concessions, or direct counselor requests) and presents WhatsApp pre-filled chat links, helpline dialers, and 15-minute callback modals. |

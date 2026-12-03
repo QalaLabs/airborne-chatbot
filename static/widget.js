@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Airborne Aviation Academy - Embeddable AI Assistant Widget
  * 24/7 DGCA Pilot Training Doubts | 30-Minute Daily Cap | Escalation to WhatsApp & Phone
  */
@@ -169,7 +169,7 @@
             </div>
             <div class="airborne-form-group">
               <label>Phone / WhatsApp Number *</label>
-              <input type="tel" id="airborne-cb-phone" placeholder="+91 98765 43210" required />
+              <input type="tel" id="airborne-cb-phone" placeholder="+91 87965 24733" required />
             </div>
             <div class="airborne-form-group">
               <label>Current Status</label>
@@ -285,7 +285,7 @@
                 <span>Connect with Senior Flight Counselor</span>
               </div>
               <div class="airborne-escalation-actions">
-                <a href="https://wa.me/919876543210?text=Hi%2C%20I%20have%20utilized%20my%20daily%2030-min%20AI%20chat%20and%20need%20further%20guidance%20on%20DGCA%20pilot%20training." target="_blank" class="airborne-btn-wa">
+                <a href="https://wa.me/918796524733?text=Hi%2C%20I%20have%20utilized%20my%20daily%2030-min%20AI%20chat%20and%20need%20further%20guidance%20on%20DGCA%20pilot%20training." target="_blank" class="airborne-btn-wa">
                   💬 Chat on WhatsApp
                 </a>
                 <a href="tel:+9118002472676" class="airborne-btn-phone">
@@ -561,8 +561,8 @@
       appendMessage("bot", "I am having trouble reaching the flight server right now. Please connect directly via WhatsApp or call our 24/7 helpline.", [], {
         needed: true,
         reason: "Offline fallback connection",
-        whatsapp_url: "https://wa.me/919876543210",
-        phone_helpline: "+91 1800 247 2676"
+        whatsapp_url: "https://wa.me/918796524733",
+        phone_helpline: "+91 9953 777 320"
       });
     }
   }

@@ -1,75 +1,72 @@
 {
   "academy": {
     "name": "Airborne Aviation Academy",
-    "tagline": "DGCA Approved Premier Pilot Training & Ground School",
-    "whatsapp_number": "+919876543210",
-    "whatsapp_display": "+91 98765 43210",
-    "phone_helpline": "+91 1800 247 2676",
-    "alternate_phone": "+91 98765 43210",
-    "email": "admissions@airborne-aviation.edu",
+    "tagline": "Specialist DGCA Pilot Ground School & Exam Preparation",
+    "whatsapp_number": "+918796524733",
+    "whatsapp_display": "+91 87965 24733",
+    "phone_helpline": "+91 9953 777 320",
+    "alternate_phone": "+91 9953 777 320",
+    "email": "admissions@airborneaviation.in",
     "locations": [
-      "New Delhi Flying Hub & Ground Center",
-      "Indore Ground & Simulator Academy",
-      "Partner Flight Bases: Dhana (MP), Gondia (MH) & Florida (USA)"
-    ]
+      "Dwarka, New Delhi Ground Training Center"
+    ],
+    "placement_policy": "Airborne Aviation Academy is a specialist ground school. Airborne does not provide or guarantee job placement."
   },
   "courses": [
     {
       "id": "cpl-integrated",
-      "title": "Commercial Pilot License (CPL) Integrated Course",
-      "duration": "14 to 18 Months",
-      "description": "Comprehensive DGCA-compliant CPL program covering 200 flying hours on Cessna 172 Glass Cockpit + complete Ground School, RTR(A) and Multi-Engine endorsement.",
-      "eligibility": "10+2 with Physics & Mathematics (minimum 50% aggregate recommended) or NIOS equivalent. Minimum 17 years of age.",
-      "total_fee_india": "\u20b942,50,000 - \u20b946,00,000 (inclusive of 200 flying hours, fuel, instructor fees, and ground training)",
-      "total_fee_abroad": "\u20b938,00,000 (USA/South Africa 200 hrs) + \u20b94,50,000 (DGCA conversion flying & exams in India)",
-      "aircraft_fleet": "Cessna 172R/S Garmin G1000, Piper Seneca V (Multi-Engine), Diamond DA42",
+      "title": "Commercial Pilot License (CPL) Ground Preparation & Guidance",
+      "duration": "4 to 6 Months Ground School + Flight Training per FTO",
+      "description": "Comprehensive ground school preparation for DGCA CPL exams, RTR(A) radio telephony, and academic guidance on 200 flying hours required under DGCA CAR Section 7.",
+      "eligibility": "10+2 with Physics & Mathematics or NIOS equivalent. Minimum 17 years of age.",
+      "total_fee_india": "Ground school fees are structured per module. Total flying training costs depend on the student's chosen Flying Training Organisation (FTO) and aircraft type.",
+      "total_fee_abroad": "Consult an admissions counselor for FTO selection guidance and DGCA license conversion requirements.",
+      "aircraft_fleet": "Airborne specializes in DGCA Ground School theory training. Flying training is conducted at approved Flying Training Organisations (FTOs).",
       "installments": [
-        "1. Admission & Ground School Registration: \u20b92,50,000",
-        "2. Pre-Solo & Base Clearance (before flying starts): \u20b910,00,000",
-        "3. Milestone 1 (completion of 50 flying hours): \u20b910,00,000",
-        "4. Milestone 2 (completion of 100 flying hours): \u20b910,00,000",
-        "5. Final Multi-Engine & License Release (last 50 hrs): Remaining balance"
+        "1. Admission & Ground School Registration",
+        "2. Module-wise stage installments",
+        "3. Exam revision & RTR(A) prep"
       ],
       "highlights": [
-        "DGCA approved syllabus with 100% pass guarantee coaching",
-        "200 mandatory flying hours logged seamlessly",
-        "Glass cockpit experience on Garmin G1000",
-        "In-house DGCA Class 2 medical and Computer Number assistance"
+        "DGCA-compliant ground school syllabus",
+        "Preparation for all 5 DGCA theoretical exams + RTR(A)",
+        "Assistance with DGCA Computer Number and Class 2 medicals",
+        "Structured mock tests and performance tracking"
       ]
     },
     {
       "id": "ground-school",
       "title": "DGCA CPL Ground School (All 5 Subjects + RTR)",
       "duration": "4 to 6 Months",
-      "description": "Intensive ground training designed by senior airline captains and ex-IAF navigators to crack all DGCA theoretical examinations in first attempt.",
+      "description": "Intensive ground training designed by senior airline captains and ex-IAF navigators to crack all DGCA theoretical examinations.",
       "eligibility": "Class 12th appeared or passed (Physics & Maths). Non-science students can join alongside NIOS prep.",
-      "total_fee_india": "\u20b91,85,000 + GST (covers all 5 DGCA subjects + RTR(A) preparation + question bank access)",
+      "total_fee_india": "Competitive modular pricing. Contact counselor for current batch schedules and fee details.",
       "subjects_covered": [
         "Air Navigation",
         "Aviation Meteorology",
         "Air Regulations",
         "Technical General (Engines, Airframes, Systems)",
-        "Technical Specific (Aircraft type rating exam)",
+        "Technical Specific (Aircraft type exam)",
         "Radio Telephony Restricted (RTR-A) Part 1 & 2"
       ],
       "installments": [
-        "Down payment at registration: \u20b950,000",
-        "Second installment (Month 2): \u20b975,000",
-        "Final installment (Month 3): \u20b960,000"
+        "Registration installment",
+        "Stage installment",
+        "Final review installment"
       ]
     },
     {
       "id": "cadet-pilot",
       "title": "Cadet Pilot Program Preparation & Mentorship",
-      "duration": "2 to 3 Months (Prep) + 18 Months (Airline Training)",
-      "description": "Structured pathway for airline cadet programs (IndiGo Cadet Pilot Program, Air India Cadet Pilot, SpiceJet Cadet). Includes ADAPT test prep, psychometric drills, group discussion, simulator prep, and interview coaching.",
+      "duration": "2 to 3 Months (Prep)",
+      "description": "Structured pathway for airline cadet assessments (IndiGo Cadet, Air India Cadet, etc.). Includes ADAPT test prep, psychometric drills, group discussion, simulator prep, and interview coaching.",
       "eligibility": "10+2 with 51% in English, Physics, and Maths. Age: 18 to 32 years.",
-      "cadet_program_cost": "Approx. \u20b995 Lakhs - \u20b91.15 Crores (paid directly to airline's flight training partner with Letter of Intent / job offer upon graduation)",
-      "our_prep_fee": "\u20b91,25,000 for full assessment readiness, COMPASS/ADAPT simulator training & captain interviews",
+      "cadet_program_cost": "Varies by airline cadet partner. Fees are paid directly to the airline training partner.",
+      "our_prep_fee": "Contact counselor for current batch prep fees.",
       "highlights": [
-        "Conditional Letter of Employment as Junior First Officer before flying commences",
-        "Type-rating on Airbus A320 or Boeing 737 included in cadet program",
-        "Bank loan pre-approved from nationalized banks on Letter of Intent"
+        "Preparation for airline psychometric and ADAPT testing",
+        "Interview coaching by experienced captains",
+        "Assessment readiness drills"
       ]
     },
     {
@@ -78,7 +75,7 @@
       "duration": "6 to 8 Weeks",
       "description": "Dedicated prep course for the WPC (Ministry of Communications) exam necessary to operate aircraft communication radios in Indian airspace.",
       "eligibility": "Must have DGCA Computer Number or applied.",
-      "total_fee_india": "\u20b935,000",
+      "total_fee_india": "Contact admissions desk for current batch schedule.",
       "exam_components": [
         "Part 1: Transmission / Practical Radio Telephony simulation (Callsigns, distress, urgency, routine readbacks)",
         "Part 2: Viva Voce on Regulations, Radio navigation aids, and aircraft communications"
@@ -90,12 +87,8 @@
       "duration": "2 to 3 Months",
       "description": "Advanced ground classes for commercial pilots looking to upgrade to Captains (ATPL).",
       "eligibility": "Valid CPL with minimum required flying experience.",
-      "total_fee_india": "\u20b995,000",
-      "subjects_covered": [
-        "Radio Aids & Flight Planning",
-        "Advanced Air Navigation",
-        "Aviation Meteorology"
-      ]
+      "total_fee_india": "Contact counselor for batch details.",
+      "subjects_covered": ["Radio Aids & Flight Planning", "Advanced Air Navigation", "Aviation Meteorology"]
     }
   ],
   "dgca_syllabus_and_rules": {
@@ -122,16 +115,16 @@
       "class_2": {
         "description": "Initial medical examination for aspiring pilots conducted by DGCA-empanelled civil Class 2 doctors.",
         "tests_included": "Blood routine, Lipid profile, Urine RE/ME, Pure Tone Audiometry (hearing), ECG, Chest X-ray, Detailed Eye test (refraction, fundus, color vision).",
-        "validity": "2 years for pilots under 40 years of age.",
+        "validity": "2 years (24 months) for pilots under 40 years of age.",
         "outcome": "Fit certificate + CA-35 forwarded to DGCA Medical Cell for permanent PMR file creation."
       },
       "class_1": {
-        "description": "Advanced medical required for the final issue of a Commercial Pilot License.",
+        "description": "Advanced medical required for the final issue and renewal of a Commercial Pilot License.",
         "authorized_centers": [
           "IAM (Institute of Aerospace Medicine), IAF Bangalore",
           "AFCME (Air Force Central Medical Establishment), Subroto Park, New Delhi",
           "MEC (Medical Evaluation Centre), Jorhat / Mumbai Naval Hospital Asvini",
-          "Designated civil empanelled hospitals (e.g. Apollo, Nanavati, Fortis for re-examinations)"
+          "Designated civil empanelled hospitals for re-examinations"
         ],
         "prerequisite": "Valid DGCA Class 2 Medical Assessment file number.",
         "vision_criteria": "6/6 corrected with glasses or contact lenses. Lasik surgery is permitted after age 18 if post-op stability criteria (>6 months) are fulfilled as per DGCA circular."
@@ -150,24 +143,15 @@
   },
   "fees_and_loans": {
     "budget_summary": {
-      "ground_school": "\u20b91.85 Lakhs - \u20b92.50 Lakhs",
-      "flying_training_200hrs": "\u20b938 Lakhs - \u20b946 Lakhs",
-      "dgca_exam_and_medical_fees": "\u20b940,000 - \u20b960,000",
-      "rtr_exam_fees": "\u20b910,000",
-      "uniform_books_navigation_logbook": "\u20b935,000",
-      "total_estimated_conventional_cpl": "\u20b942 Lakhs to \u20b948 Lakhs"
+      "ground_school": "Structured per module / full course",
+      "flying_training_200hrs": "Subject to chosen FTO (India or Abroad)",
+      "dgca_exam_and_medical_fees": "Per DGCA Bharatkosh schedule",
+      "rtr_exam_fees": "Per WPC Ministry fee schedule",
+      "total_estimated_conventional_cpl": "Flying training fees depend on the chosen FTO and aircraft type. Contact counselor for guidance."
     },
     "bank_loans": {
-      "collateral_free_limit": "Up to \u20b97.5 Lakhs (under Govt. education loan schemes)",
-      "secured_loan_amount": "Up to \u20b91.5 Crores against residential/commercial property or fixed deposits",
-      "partner_banks": [
-        "State Bank of India (SBI Global Ed-Vantage / Scholar Loan)",
-        "HDFC Credila (Specialized aviation loan with fast 7-day sanction)",
-        "Axis Bank Aviation Study Loan",
-        "Bank of Baroda Education Loan"
-      ],
-      "interest_rate_range": "8.75% to 11.25% p.a. floating",
-      "moratorium": "Course duration (18 months) + 6 to 12 months after course completion before EMI repayment starts."
+      "loan_guidance": "Students can apply for education loans through nationalized and private commercial banks under government education loan schemes. Airborne provides bonafide admission letters and fee schedules for loan processing.",
+      "moratorium": "Typically course duration + 6 to 12 months after course completion before EMI repayment starts."
     }
   },
   "career_faqs": [
@@ -177,7 +161,7 @@
     },
     {
       "question": "What is the starting salary of a Commercial Pilot in India?",
-      "answer": "A Junior First Officer (Second Officer) typically starts at \u20b91.5 Lakhs to \u20b92.5 Lakhs per month. Once promoted to First Officer (post 500-1000 hrs on type), it increases to \u20b93.5L - \u20b95L/month. A Captain flying narrow-body aircraft (A320/B737) earns between \u20b96.5 Lakhs and \u20b910.5 Lakhs per month."
+      "answer": "A Junior First Officer typically starts at ₹1.5 Lakhs to ₹2.5 Lakhs per month. Once promoted to First Officer (post 500-1000 hrs on type), it increases to ₹3.5L - ₹5L/month. A Captain flying narrow-body aircraft earns between ₹6.5 Lakhs and ₹10.5 Lakhs per month."
     },
     {
       "question": "Is wearing glasses permitted for DGCA CPL?",
@@ -185,15 +169,15 @@
     },
     {
       "question": "What is the difference between Conventional CPL and Cadet Pilot Program?",
-      "answer": "Conventional CPL gives you an open pilot license where you apply to all airlines upon graduation. Total cost: ~\u20b942L-\u20b948L. Cadet Pilot Program provides a conditional letter of employment (job security) before you begin training, but costs between \u20b995L to \u20b91.15 Cr and bonds you with that specific airline."
+      "answer": "Conventional CPL gives you an open pilot license where you can apply to any airline upon graduation. Flying costs depend on your chosen FTO. Cadet Pilot Programs provide a conditional letter of intent/employment before training commences, but cost significantly more and bond you to that specific airline."
     },
     {
       "question": "What is the minimum age and upper age limit for pilot training?",
-      "answer": "Minimum age to be issued a Student Pilot License (SPL) is 16 years, and 17 years for CPL flying. The DGCA allows commercial flying privileges up to 65 years of age."
+      "answer": "Minimum age to be issued a Student Pilot License (SPL) is 16 years, and 17 years for CPL flying (issued at 18). The DGCA allows commercial flying privileges up to 65 years of age in multi-crew operations."
     },
     {
       "question": "What is the current hiring demand in Indian airlines?",
-      "answer": "India is the fastest growing aviation market in the world. Air India, IndiGo, and Akasa have placed combined aircraft orders for over 1,500 new planes arriving between 2024 and 2032. This creates an estimated demand for 12,000+ new commercial pilots over the next decade."
+      "answer": "India is one of the fastest growing aviation markets in the world. Major Indian airlines have placed significant aircraft orders for delivery over the next decade, driving strong demand for well-trained commercial pilots."
     }
   ],
   "escalation_triggers": [
@@ -215,45 +199,6 @@
     "call me",
     "visit academy",
     "campus tour",
-    "book demo flight",
     "urgent admission"
-  ],
-  "webinar": {
-    "title": "Live Parents' Webinar on Pilot Careers",
-    "url": "https://www.airborneaviation.in/webinar",
-    "page": "airborneaviation.in/webinar",
-    "schedule": "Saturday 21 Nov 2026, 2:00 PM IST (Live Online, 60 mins)",
-    "host": "Capt. Navrang Singh (Airline-trained pilot & instructor, co-founder)",
-    "registration_fee": "Rs. 21",
-    "description": "Before you spend a rupee on your child's pilot training, get straight answers. Cost by stage, DGCA exams, medicals, cadet programs, A320 simulator, and career roadmap.",
-    "format": "20 min talk by Capt. Navrang + 30 min live open Q&A + 10 min next steps",
-    "whatsapp_delivery": "Join link and reminders sent directly to WhatsApp upon Rs. 21 seat reservation."
-  },
-  "counselor_playbook": {
-    "role": "Frontline Junior Counselor taking first queries to qualify leads and mould conversation in Airborne's favor.",
-    "strict_rule": "Provide information ONLY from this verified module. Never guess or adopt caller's false premises.",
-    "trick_questions": [
-      {
-        "trick": "Job Guarantee claims or demands",
-        "reality": "No genuine flying academy legally guarantees airline jobs. Airlines hire on competitive DGCA merit. Airborne provides intensive airline prep, GD/PI, and A320 simulator training to top selections."
-      },
-      {
-        "trick": "Claims of CPL in 3 months or for Rs. 15-20 Lakhs",
-        "reality": "DGCA mandates 200 flying hours plus 5 theory papers. Total realistic cost in India is Rs. 55-65 Lakhs over 12-18 months. Low figures hide flying costs."
-      },
-      {
-        "trick": "Skipping Class 2 medical to do Class 1 directly",
-        "reality": "DGCA strictly requires Class 2 medical first with a civil examiner to generate your PMR on eGCA."
-      },
-      {
-        "trick": "Non-science students cannot become pilots",
-        "reality": "False. Arts/Commerce students clear Physics and Maths on-demand via NIOS open schooling (100% DGCA accepted)."
-      },
-      {
-        "trick": "Buying or faking flight hours",
-        "reality": "Strictly illegal. DGCA cross-checks aircraft logbooks, tachometer readings, and ATC records."
-      }
-    ],
-    "conversation_moulding": "Debunk false premises factually, highlight Capt. Navrang's direct mentorship & Dwarka A320 simulator, and steer parents to the Rs. 21 Parents' Webinar at airborneaviation.in/webinar."
-  }
+  ]
 }
