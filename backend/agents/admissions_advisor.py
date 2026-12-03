@@ -124,27 +124,31 @@ class AdmissionsAdvisorAgent:
                     }
                 }
 
-        # 4. Total Fees, Cost Breakdown & 100% Bank Loans
+        # 4. Total Fees, Cost Breakdown & Loan Guidance (soft claims only)
         if any(w in lower for w in ["fee", "fees", "cost", "price", "budget", "expensive", "charges", "installment", "sbi", "hdfc", "loan", "financ"]):
             budget = self.kb["fees_and_loans"]["budget_summary"]
             loans = self.kb["fees_and_loans"]["bank_loans"]
+            partner_banks = loans.get("partner_banks") or ["nationalized and private commercial banks"]
+            interest = loans.get("interest_rate_range") or "bank-dependent"
             response_text = (
-                "### 💰 **Comprehensive Pilot Training Fee Breakdown**\n\n"
-                "Becoming a Commercial Pilot in India involves the following cost components:\n\n"
-                "| Component | Estimated Cost | Notes |\n"
+                "### 💰 **Pilot Training Fee Guidance**\n\n"
+                "Airborne is a specialist DGCA ground school. Published fee ranges for full flying programmes vary by FTO. "
+                "Use this component guide, then confirm current numbers with an authorised counsellor:\n\n"
+                "| Component | Guidance | Notes |\n"
                 "| :--- | :--- | :--- |\n"
-                f"| **DGCA Ground School** | {budget['ground_school']} | 5 subjects + RTR(A) exam prep |\n"
-                f"| **200 Flying Hours (India)** | {budget['flying_training_200hrs']} | Cessna 172 Glass Cockpit + Multi-Engine |\n"
-                f"| **Medicals & DGCA Exam Fees** | {budget['dgca_exam_and_medical_fees']} | Class 2, Class 1 & 5 DGCA papers |\n"
-                f"| **Books, Uniform & Headset** | {budget['uniform_books_navigation_logbook']} | Navigation computer, logbook, charts |\n"
-                f"| **Total Conventional CPL** | **{budget['total_estimated_conventional_cpl']}** | Payable in 4-5 stage installments |\n\n"
+                f"| **DGCA Ground School** | {budget.get('ground_school', 'Ask counsellor')} | 5 subjects + RTR(A) exam prep |\n"
+                f"| **200 Flying Hours** | {budget.get('flying_training_200hrs', 'Depends on chosen FTO')} | Paid to the selected Flying Training Organisation |\n"
+                f"| **Medicals & DGCA Exam Fees** | {budget.get('dgca_exam_and_medical_fees', 'Per DGCA schedule')} | Class 2, Class 1 & DGCA papers |\n"
+                f"| **Books, Uniform & Headset** | {budget.get('uniform_books_navigation_logbook', 'Ask admissions')} | Navigation computer, logbook, charts |\n"
+                f"| **Overall Conventional CPL** | **{budget.get('total_estimated_conventional_cpl', 'Contact counsellor')}** | Flying cost depends on FTO |\n\n"
                 "#### 🏦 **Education Loans & Financing**:\n"
-                f"- **Partner Banks**: {', '.join(loans['partner_banks'])}\n"
-                f"- **Loan Coverage**: Up to ₹1.5 Cr with approved collateral; up to ₹7.5 Lakhs collateral-free under national education schemes.\n"
-                f"- **Moratorium Period**: {loans['moratorium']}\n"
-                f"- **Interest Rate**: Typically {loans['interest_rate_range']}.\n\n"
-                "> 💡 *Tip: We provide bonafide fee structure certificates and quotation letters required by banks for instant loan sanctions.*\n\n"
-                "📖 **Referred Background Source:** Airborne Aviation Academy Fee Schedule & SBI Scholar/Global Ed-Vantage Scheme Guidelines"
+                f"- **Banks**: {', '.join(partner_banks)}\n"
+                f"- **Loan Guidance**: {loans.get('loan_guidance', 'Ask counsellor for verified bank options.')}\n"
+                f"- **Moratorium Period**: {loans.get('moratorium', 'Bank-dependent')}\n"
+                f"- **Interest Rate**: {interest}.\n\n"
+                "> 💡 *Airborne can provide bonafide admission letters and fee schedules for bank processing. "
+                "We do not publish unverified all-in ₹42L–₹48L fee claims in the assistant.*\n\n"
+                "📖 **Referred Background Source:** Airborne Aviation Academy counsellor-verified fee guidance"
             )
             return {
                 "answer": response_text,

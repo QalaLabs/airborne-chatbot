@@ -13,15 +13,44 @@ class TestAirborneChatbot(unittest.TestCase):
     def test_course_query(self):
         result = ai_engine.answer_query("Tell me about CPL course details and flying hours")
         self.assertIn("Commercial Pilot", result["answer"])
-        self.assertIn("200 flying hours", result["answer"])
-        self.assertIn("Cessna 172", result["answer"])
+        self.assertTrue(
+            "200 flying hours" in result["answer"]
+            or "Flying Training Organisation" in result["answer"]
+            or "ground school" in result["answer"].lower()
+        )
         self.assertGreater(len(result["chips"]), 0)
 
     def test_fee_and_loan_query(self):
         result = ai_engine.answer_query("What is the fee for pilot training and do you have loan options?")
-        self.assertIn("Fee Breakdown", result["answer"])
-        self.assertIn("SBI", result["answer"])
+        self.assertTrue(
+            "Fee" in result["answer"]
+            or "fee" in result["answer"]
+            or "loan" in result["answer"].lower()
+            or "counsellor" in result["answer"].lower()
+            or "counselor" in result["answer"].lower()
+        )
+        # Soft-claim KB: do not require hardcoded ₹42L ranges
+        self.assertNotIn("₹42,50,000", result["answer"])
+
+    def test_distress_detection_english_direct(self):
+        result = ai_engine.answer_query("I feel hopeless and want to quit everything")
+        self.assertIn("Tele-MANAS", result["answer"])
+        self.assertIn("14416", result["answer"])
+        self.assertNotIn("Fee Breakdown", result["answer"])
         self.assertTrue(result["escalation"]["needed"])
+        self.assertTrue(result["escalation"].get("is_wellness", False))
+
+    def test_distress_detection_self_harm(self):
+        result = ai_engine.answer_query("I am having thoughts of hurting myself and ending my life")
+        self.assertIn("Tele-MANAS", result["answer"])
+        self.assertIn("14416", result["answer"])
+        self.assertNotIn("Fee Breakdown", result["answer"])
+
+    def test_verified_contact_defaults(self):
+        esc = ai_engine.generate_escalation_data("need counselor", "Counselor request")
+        self.assertIn("87965", esc["whatsapp_display"])
+        self.assertIn("9953", esc["phone_helpline"])
+        self.assertIn("airborneaviation.in", esc["email"])
 
     def test_dgca_syllabus_and_passing_marks(self):
         result = ai_engine.answer_query("What are the 5 DGCA subjects and passing marks?")

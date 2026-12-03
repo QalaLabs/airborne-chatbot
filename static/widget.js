@@ -288,7 +288,7 @@
                 <a href="https://wa.me/918796524733?text=Hi%2C%20I%20have%20utilized%20my%20daily%2030-min%20AI%20chat%20and%20need%20further%20guidance%20on%20DGCA%20pilot%20training." target="_blank" class="airborne-btn-wa">
                   💬 Chat on WhatsApp
                 </a>
-                <a href="tel:+9118002472676" class="airborne-btn-phone">
+                <a href="tel:+919953777320" class="airborne-btn-phone">
                   📞 Call Helpline
                 </a>
               </div>
@@ -470,7 +470,7 @@
               </svg>
               Chat on WhatsApp
             </a>
-            <a href="tel:${escalation.phone_helpline || '+9118002472676'}" class="airborne-btn-phone">
+            <a href="tel:${escalation.phone_helpline || '+919953777320'}" class="airborne-btn-phone">
               📞 Call ${escalation.phone_helpline || 'Helpline'}
             </a>
             <button type="button" class="airborne-btn-callback" onclick="window.AirborneChat.openCallbackModal()">

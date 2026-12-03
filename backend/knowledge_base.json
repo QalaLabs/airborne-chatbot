@@ -143,14 +143,17 @@
   },
   "fees_and_loans": {
     "budget_summary": {
-      "ground_school": "Structured per module / full course",
-      "flying_training_200hrs": "Subject to chosen FTO (India or Abroad)",
+      "ground_school": "Structured per module / full course — ask counsellor for current batch fees",
+      "flying_training_200hrs": "Subject to chosen FTO (India or Abroad) and aircraft type",
       "dgca_exam_and_medical_fees": "Per DGCA Bharatkosh schedule",
       "rtr_exam_fees": "Per WPC Ministry fee schedule",
-      "total_estimated_conventional_cpl": "Flying training fees depend on the chosen FTO and aircraft type. Contact counselor for guidance."
+      "uniform_books_navigation_logbook": "Varies by student kit — ask admissions for current list",
+      "total_estimated_conventional_cpl": "Flying training fees depend on the chosen FTO and aircraft type. Contact counsellor for verified guidance."
     },
     "bank_loans": {
       "loan_guidance": "Students can apply for education loans through nationalized and private commercial banks under government education loan schemes. Airborne provides bonafide admission letters and fee schedules for loan processing.",
+      "partner_banks": ["Nationalized and private commercial banks (case-by-case)"],
+      "interest_rate_range": "bank-dependent; ask counsellor for current education-loan options",
       "moratorium": "Typically course duration + 6 to 12 months after course completion before EMI repayment starts."
     }
   },
