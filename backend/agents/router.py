@@ -10,6 +10,7 @@ from backend.agents.admissions_advisor import AdmissionsAdvisorAgent
 from backend.agents.regulatory_verifier import RegulatoryVerifierAgent
 from backend.agents.sql_rag import sql_rag
 from backend.agents.quiz_engine import quiz_engine
+from backend.agents import aviation_calculator
 
 DEFAULT_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 
@@ -178,7 +179,7 @@ class IntentRouter:
 
     def generate_escalation_data(self, query: str, reason: str) -> Dict[str, Any]:
         academy = self.kb.get("academy", {})
-        wa_number = academy.get("whatsapp_number", "+919876543210").replace("+", "").replace(" ", "")
+        wa_number = academy.get("whatsapp_number", "+918796524733").replace("+", "").replace(" ", "")
         prefilled_msg = f"Hi Airborne Aviation Academy! I am inquiring about: {query[:80]}... Please connect me with a senior flight training counselor."
         encoded_msg = urllib.parse.quote(prefilled_msg)
         wa_url = f"https://wa.me/{wa_number}?text={encoded_msg}"
@@ -187,10 +188,10 @@ class IntentRouter:
             "needed": True,
             "reason": reason,
             "whatsapp_url": wa_url,
-            "whatsapp_display": academy.get("whatsapp_display", "+91 98765 43210"),
-            "phone_helpline": academy.get("phone_helpline", "+91 1800 247 2676"),
-            "alternate_phone": academy.get("alternate_phone", "+91 98765 43210"),
-            "email": academy.get("email", "admissions@airborne-aviation.edu")
+            "whatsapp_display": academy.get("whatsapp_display", "+91 87965 24733"),
+            "phone_helpline": academy.get("phone_helpline", "+91 9953 777 320"),
+            "alternate_phone": academy.get("alternate_phone", "+91 87965 24733"),
+            "email": academy.get("email", "admissions@airborneaviation.in")
         }
 
     def route_and_process(self, message: str, persona: StudentPersona = StudentPersona.GROUND_SCHOOL_CADET) -> Dict[str, Any]:
@@ -464,8 +465,28 @@ class IntentRouter:
                 "agent_handled": "ScopeGuardrail"
             }
 
+        # 9b. Deterministic aviation calculator (numericals never rely on LLM mental math)
+        calc = aviation_calculator.try_solve(text)
+        if calc:
+            return {
+                "answer": calc["answer"],
+                "chips": ["Explain Further", "Quiz Me on this Topic", "Air Navigation", "Aerodynamics"],
+                "escalation": default_escalation,
+                "under_the_hood": {
+                    "matched": True, "confidence_score": 100.0,
+                    "retrieval_method": "Deterministic Aviation Calculator",
+                    "primary_book": calc["formula"], "page_number": None,
+                    "subject": calc["subject"], "chunk_excerpt": calc["steps"],
+                },
+                "agent_handled": "AviationCalculator",
+            }
+
         # 10. Theory Tutor Agent (DGCA Ground School Textbook RAG + Pariksha Practice Quiz)
         theory_result = self.theory_tutor.answer_theory_query(text, persona)
+        if str(theory_result.get("under_the_hood", {}).get("retrieval_method", "")).startswith(("LLM unavailable", "Low relevance")):
+            theory_result["escalation"] = default_escalation
+            theory_result["agent_handled"] = "TheoryTutorAgent"
+            return theory_result
         if theory_result.get("under_the_hood", {}).get("matched", False):
             theory_result["escalation"] = default_escalation
             theory_result["agent_handled"] = "TheoryTutorAgent"

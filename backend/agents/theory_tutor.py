@@ -27,6 +27,29 @@ def is_question_bank_fragment(raw_text: str) -> bool:
     single_letters = sum(1 for line in lines if line in ['a', 'b', 'c', 'd', 'a.', 'b.', 'c.', 'd.'])
     return single_letters >= 3 or len(re.findall(r'\b[a-d]\.\b', raw_text)) >= 3
 
+_STOP = {"what","is","the","and","or","to","for","in","on","a","an","of","how","does","do","can","tell","me","about",
+         "why","when","which","where","are","be","with","from","this","that","it","explain","right","please"}
+
+def term_coverage(query: str, text: str) -> float:
+    """Fraction of the query's content terms present in the chunk (honest relevance proxy, 0..1)."""
+    import re
+    terms = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2 and w not in _STOP]
+    if not terms:
+        return 0.0
+    low = text.lower()
+    return sum(1 for w in terms if w[:max(4, len(w) - 2)] in low) / len(terms)
+
+def cited_chunk(answer: str, chunks):
+    """Return the chunk whose page number the LLM actually cited, else None."""
+    import re
+    pages = {int(n) for n in re.findall(r"[Pp](?:age|\.)\s*(\d+)", answer)}
+    for c in chunks:
+        if c["page_number"] in pages:
+            return c
+    return None
+
+CONFIDENCE_FLOOR = 0.4
+
 class TheoryTutorAgent:
     """
     Autonomous subagent specialized in resolving DGCA Ground School theoretical doubts
@@ -106,7 +129,18 @@ class TheoryTutorAgent:
 
         top_chunk = rag_results[0]
         raw_score = top_chunk.get("score", 15.0)
-        confidence = min(99.4, round(70.0 + min(29.0, raw_score * 1.5), 1))
+        coverage = term_coverage(message, top_chunk["text"])
+        confidence = round(min(95.0, coverage * 100.0), 1)
+        if coverage < CONFIDENCE_FLOOR:
+            return {
+                "answer": ("I am not sure based on the verified DGCA textbooks. "
+                           "Please ask your ground instructor, or flag this question so Airborne can review it."),
+                "chips": ["Talk to Ground Instructor", "DGCA 5 Subjects", "Class 1 & 2 Medicals"],
+                "under_the_hood": {"matched": False, "confidence_score": confidence,
+                                   "retrieval_method": "Low relevance - declined to answer",
+                                   "primary_book": None, "page_number": None,
+                                   "subject": top_chunk["subject"], "chunk_excerpt": ""},
+            }
         subj_cluster = raptor_engine.resolve_subject_cluster(message) or top_chunk["subject"]
         breadcrumb_info = raptor_engine.get_syllabus_breadcrumb(subj_cluster)
 
@@ -124,6 +158,7 @@ class TheoryTutorAgent:
         # Try Gemini LLM generation if key is configured
         gemini_ans = self.generate_with_gemini(message, rag_results, persona)
         if gemini_ans:
+            top_chunk = cited_chunk(gemini_ans, rag_results) or top_chunk
             return {
                 "answer": gemini_ans,
                 "chips": default_chips,
@@ -140,43 +175,22 @@ class TheoryTutorAgent:
                 }
             }
 
-        # Offline Curated Concise Theoretical Card
-        cleaned_text = clean_textbook_text(top_chunk["text"])
-
-        # Persona-tailored preamble
-        persona_note = ""
-        if persona == StudentPersona.ASPIRING_BEGINNER:
-            persona_note = "> 💡 *Student Pilot Note: This concept forms a mandatory question in the DGCA CPL entrance and ground exams.*\n\n"
-        elif persona == StudentPersona.CONVERSION_PILOT:
-            persona_note = "> 💡 *License Conversion Note: Verified DGCA specification for Indian FIR compliance.*\n\n"
-
-        answer_body = (
-            f"### ✈️ **DGCA Textbook Doubt Resolution**\n\n"
-            f"📖 **Referred Background Source Book:** **{top_chunk['book_title']}** (Page {top_chunk['page_number']}) — *Subject: {top_chunk['subject']}*\n\n"
-            f"{persona_note}"
-            f"{cleaned_text}\n"
-        )
-
-        if len(rag_results) > 1 and not is_question_bank_fragment(rag_results[1]["text"]):
-            clean_sec = clean_textbook_text(rag_results[1]["text"])
-            if len(clean_sec) > 300:
-                clean_sec = clean_sec[:300].rsplit(".", 1)[0] + "."
-            answer_body += f"\n**Technical Reference ({rag_results[1]['book_title']}, p. {rag_results[1]['page_number']}):**\n{clean_sec}\n"
-
-        answer_body += f"\n📚 **Referenced DGCA Textbooks:** **{top_chunk['book_title']}** (Page {top_chunk['page_number']}) — *{top_chunk['subject']}*"
-
+        # LLM unavailable: never paste raw textbook/OCR/MCQ chunks to the student.
+        import logging
+        logging.getLogger("theory_tutor").error("LLM generation failed; returning safe fallback (no raw chunks)")
         return {
-            "answer": answer_body,
-            "chips": default_chips,
+            "answer": (
+                "Our AI tutor is temporarily unavailable. Please flag this question "
+                "or ask your ground instructor."
+            ),
+            "chips": ["Talk to Ground Instructor", "DGCA 5 Subjects", "Class 1 & 2 Medicals"],
             "under_the_hood": {
-                "matched": True,
-                "confidence_score": confidence,
-                "retrieval_method": f"RAPTOR Hierarchical Tree ({subj_cluster}) + FTS5 BM25",
-                "primary_book": top_chunk["book_title"],
-                "page_number": top_chunk["page_number"],
+                "matched": False,
+                "confidence_score": 0.0,
+                "retrieval_method": "LLM unavailable - safe fallback",
+                "primary_book": None,
+                "page_number": None,
                 "subject": top_chunk["subject"],
-                "syllabus_breadcrumb": breadcrumb_info["breadcrumb"],
-                "recommended_next": breadcrumb_info["recommended_next"],
-                "chunk_excerpt": top_chunk["text"][:300].strip() + "..."
-            }
+                "chunk_excerpt": "",
+            },
         }

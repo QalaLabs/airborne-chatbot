@@ -1,19 +1,23 @@
-import os
 import json
-import time
+import os
 import sqlite3
+import time
 import urllib.request
 from pathlib import Path
+from typing import Any
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
-from typing import Optional, Dict, Any
 
-from backend.services.firestore_session_manager import cloud_session_manager as session_manager
 from backend.ai_engine import ai_engine
+from backend.feedback_store import feedback_store
 from backend.models.student_profile import StudentPersona
+from backend.services.firestore_session_manager import (
+    cloud_session_manager as session_manager,
+)
 
 app = FastAPI(
     title="Airborne Aviation AI Assistant API",
@@ -33,7 +37,7 @@ app.add_middleware(
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "aviation_rag.db"
 LEADS_FILE = BASE_DIR / "data" / "leads.json"
-STATIC_DIR = BASE_DIR / "static" 
+STATIC_DIR = BASE_DIR / "static"
 if not LEADS_FILE.parent.exists():
     LEADS_FILE.parent.mkdir(parents=True, exist_ok=True)
 if not LEADS_FILE.exists():
@@ -62,7 +66,8 @@ def get_client_ip(request: Request) -> str:
     """Extract client IP handling reverse proxies & Cloud Run X-Forwarded-For"""
     x_forwarded_for = request.headers.get("x-forwarded-for")
     if x_forwarded_for:
-        return x_forwarded_for.split(",")[0].strip()
+        # Cloud Run appends the real client IP last; earlier entries are client-supplied and spoofable.
+        return x_forwarded_for.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
 
 class SessionInitRequest(BaseModel):
@@ -70,12 +75,12 @@ class SessionInitRequest(BaseModel):
 
 class SessionHeartbeatRequest(BaseModel):
     student_id: str
-    elapsed_seconds: Optional[int] = 15
+    elapsed_seconds: int | None = 15
 
 class ChatRequest(BaseModel):
     student_id: str
     message: str
-    persona: Optional[StudentPersona] = StudentPersona.GROUND_SCHOOL_CADET
+    persona: StudentPersona | None = StudentPersona.GROUND_SCHOOL_CADET
 
 class PersonaUpdateRequest(BaseModel):
     student_id: str
@@ -84,9 +89,9 @@ class PersonaUpdateRequest(BaseModel):
 class LeadRequest(BaseModel):
     name: str
     phone: str
-    email: Optional[str] = ""
-    query: Optional[str] = ""
-    student_id: Optional[str] = ""
+    email: str | None = ""
+    query: str | None = ""
+    student_id: str | None = ""
 
 @app.get("/api/health")
 def health_check():
@@ -109,8 +114,18 @@ def session_heartbeat(req: SessionHeartbeatRequest, request: Request):
     session = session_manager.record_activity(req.student_id, req.elapsed_seconds or 15, client_ip=client_ip)
     return session
 
+ENABLE_DEMO_CONTROLS = os.environ.get("ENABLE_DEMO_CONTROLS", "false").lower() == "true"
+ADMIN_API_KEY = os.environ.get("ADMIN_API_KEY", "")
+
+@app.get("/api/config")
+def public_config():
+    return {"demo_controls": ENABLE_DEMO_CONTROLS}
+
 @app.post("/api/session/reset")
-def reset_session(req: SessionInitRequest):
+def reset_session(req: SessionInitRequest, request: Request):
+    auth = request.headers.get("authorization", "")
+    if not ENABLE_DEMO_CONTROLS or not ADMIN_API_KEY or auth != f"Bearer {ADMIN_API_KEY}":
+        raise HTTPException(status_code=403, detail="Not allowed")
     session_manager.reset_student(req.student_id)
     return session_manager.get_session(req.student_id)
 
@@ -143,12 +158,19 @@ def chat(req: ChatRequest, request: Request):
             "is_capped": True
         }
 
-    # Record 15 seconds interaction time per query turn with IP binding
-    session = session_manager.record_activity(student_id, elapsed_seconds=15, client_ip=client_ip)
+    # Usage accounting model: active time is counted ONLY via /api/session/heartbeat (no per-turn deduction).
+    history = feedback_store.get_history(student_id, limit=8)
 
     # Process query with Aviation AI Engine (using EduBot IntentRouter & Subagents)
     persona = req.persona or StudentPersona.GROUND_SCHOOL_CADET
-    ai_result = ai_engine.answer_query(message, persona=persona)
+    ai_result = ai_engine.answer_query(message, persona=persona, chat_history=history)
+
+    uth = ai_result.get("under_the_hood") or {}
+    feedback_store.add_turn(student_id, "user", message)
+    feedback_store.add_turn(student_id, "assistant", ai_result["answer"],
+                            citations={"book": uth.get("primary_book"), "page": uth.get("page_number")} if uth else None,
+                            confidence=uth.get("confidence_score") if uth else None,
+                            agent=ai_result.get("agent_handled"))
 
     return {
         "answer": ai_result["answer"],
@@ -159,6 +181,29 @@ def chat(req: ChatRequest, request: Request):
         "session": session,
         "is_capped": session["is_capped"]
     }
+
+class FlagRequest(BaseModel):
+    student_id: str
+    query: str
+    answer: str
+    reason: str | None = ""
+    confidence: float | None = None
+    citations: dict[str, Any] | None = None
+
+@app.post("/api/feedback/flag")
+def flag_answer(req: FlagRequest):
+    fid = feedback_store.add_flag(req.student_id, req.query, req.answer, req.citations, req.confidence, req.reason or "")
+    return {"success": True, "flag_id": fid}
+
+def _require_admin(request: Request):
+    auth = request.headers.get("authorization", "")
+    if not ADMIN_API_KEY or auth != f"Bearer {ADMIN_API_KEY}":
+        raise HTTPException(status_code=403, detail="Not allowed")
+
+@app.get("/api/admin/weekly-review")
+def weekly_review(request: Request, days: int = 7):
+    _require_admin(request)
+    return feedback_store.weekly_review(days=days)
 
 @app.post("/api/persona/update")
 def update_persona(req: PersonaUpdateRequest):
@@ -187,7 +232,7 @@ def capture_lead(req: LeadRequest):
         "timestamp": now_ts
     }
     try:
-        with open(LEADS_FILE, "r", encoding="utf-8") as f:
+        with open(LEADS_FILE, encoding="utf-8") as f:
             leads = json.load(f)
         leads.append(lead_obj)
         with open(LEADS_FILE, "w", encoding="utf-8") as f:

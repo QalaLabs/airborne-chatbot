@@ -1,7 +1,7 @@
 """
 Specialized Google ADK Sub-Agents for the Airborne Aviation Assistant:
 - TheoryTutorADKAgent: DGCA 5 ground school subjects & textbook grounding
-- AdmissionsAdvisorADKAgent: CPL courses, fee schedules (₹42L-₹48L), bank loans, escalation
+- AdmissionsAdvisorADKAgent: CPL courses, fee schedules, bank loans, escalation
 - RegulatoryVerifierADKAgent: CAR compliance, eGCA, 200 flying hours, anti-fraud
 - QuizMasterADKAgent: Interactive Pariksha CBT question bank & evaluation
 """
@@ -63,7 +63,7 @@ class AdmissionsAdvisorADKAgent(ADKAgent):
     def __init__(self, kb_path: str = "backend/knowledge_base.json"):
         system_instruction = (
             "You are the Senior Flight Admissions Counselor at Airborne Aviation Academy.\n"
-            "Provide accurate CPL course durations, fee breakdowns (₹42L-₹48L), bank loan partner terms (SBI, HDFC Credila),\n"
+            "Provide accurate CPL course durations, only counsellor-verified fee and loan guidance (never quote unapproved figures or partner banks),\n"
             "and eligibility criteria. For loan approvals and fee assistance, present WhatsApp counselor escalation."
         )
         tools = [

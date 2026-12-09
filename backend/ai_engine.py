@@ -3,10 +3,12 @@ import os
 import re
 import urllib.parse
 import urllib.request
-from typing import Dict, Any, List, Optional
-from backend.rag_pipeline import rag_pipeline
-from backend.models.student_profile import StudentPersona
+from typing import Any
+
+from backend.agents import safety
 from backend.agents.router import IntentRouter
+from backend.models.student_profile import StudentPersona
+from backend.rag_pipeline import rag_pipeline
 from backend.services.gemini_service import gemini_service
 
 DEFAULT_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
@@ -62,7 +64,7 @@ AVIATION_TERMS = {
     "raim", "satellite", "great circle", "rhumb line", "mercator", "lambert", "convergence",
     "conversion angle", "true airspeed", "tas", "indicated airspeed", "ias", "cas", "eas",
     "groundspeed", "1 in 60", "drift", "cross country", "solo", "pet", "critical point",
-    "psr", "point of safe return", "endurance", "fuel flow",
+    "point of safe return", "endurance", "fuel flow",
     # Airframes, Systems, Engines & RT
     "airframe", "hydraulics", "hydraulic", "accumulator", "nitrogen", "actuator", "fly by wire",
     "fbw", "powerplant", "engine", "engines", "piston", "carburetor", "carb heat", "magneto",
@@ -82,8 +84,8 @@ class AviationAIEngine:
         from backend.adk.supervisor import AirborneADKSupervisor
         self.adk_supervisor = AirborneADKSupervisor(kb_path=self.kb_path, api_key=self.api_key)
 
-    def _load_kb(self) -> Dict[str, Any]:
-        with open(self.kb_path, "r", encoding="utf-8") as f:
+    def _load_kb(self) -> dict[str, Any]:
+        with open(self.kb_path, encoding="utf-8") as f:
             return json.load(f)
 
     def is_complex_query(self, message: str) -> tuple[bool, str]:
@@ -150,10 +152,10 @@ class AviationAIEngine:
             return True
         return False
 
-    def generate_escalation_data(self, query: str, reason: str) -> Dict[str, Any]:
+    def generate_escalation_data(self, query: str, reason: str) -> dict[str, Any]:
         academy = self.kb.get("academy", {})
         wa_number = academy.get("whatsapp_number", "+918796524733").replace("+", "").replace(" ", "")
-        
+
         prefilled_msg = f"Hi Airborne Aviation Academy! I am inquiring about: {query[:80]}... Please connect me with a senior flight training counselor."
         encoded_msg = urllib.parse.quote(prefilled_msg)
         wa_url = f"https://wa.me/{wa_number}?text={encoded_msg}"
@@ -168,19 +170,10 @@ class AviationAIEngine:
             "email": academy.get("email", "admissions@airborneaviation.in")
         }
 
-    def detect_distress(self, message: str) -> Optional[Dict[str, Any]]:
+    def detect_distress(self, message: str) -> dict[str, Any] | None:
         """Safety-first route for student distress / self-harm language. Never returns marketing or fees."""
         lower = message.lower().strip()
-        distress_patterns = [
-            r'\b(suicid|kill my\s*self|end my life|end it all|want to die|take my own life|hang myself|hurt(ing)? my\s*self|self[\s-]?harm|cut(ting)? my\s*self)\b',
-            r'\b(feel hopeless|hopeless|quit everything|give up on life|tired of living|no reason to (live|be alive))\b',
-            r'\b(can\'?t go on( like this)?|can\'?t take this anymore|cannot take this anymore|don\'?t want to live|falling apart|breaking down)\b',
-            r'\b(worthless|hate my life|feel like ending it|wish i (was|were) dead|better off dead)\b',
-            r'\b(i want to give up|nothing matters anymore|lost all hope)\b',
-            r'(sab khatam karna|khatam karna chahta|zindagi se thak|marne ka mann|mar jaun|khudkhushi)',
-            r'(kuch nahi bacha|himmat toot gayi|jeene ka mann nahi|sab chhod raha hu|ab nahi jeena)',
-        ]
-        if not any(re.search(pat, lower, re.I) for pat in distress_patterns):
+        if not safety.is_distress(lower):
             return None
 
         response_text = (
@@ -211,9 +204,11 @@ class AviationAIEngine:
                 "phone_helpline": "14416 (Tele-MANAS 24/7) / " + self.kb["academy"]["phone_helpline"],
                 "is_wellness": True,
             },
+            "under_the_hood": None,
+            "agent_handled": "DistressGuardrail",
         }
 
-    def generate_with_gemini(self, question: str, context_chunks: List[Dict[str, Any]]) -> Optional[str]:
+    def generate_with_gemini(self, question: str, context_chunks: list[dict[str, Any]]) -> str | None:
         """Calls Gemini Model Service (Vertex AI gemini-3.1-flash-lite / Gemini API) with retrieved DGCA textbook excerpts"""
         formatted_context = "\n\n".join([
             f"--- [Textbook: {c['book_title']}, Page {c['page_number']}, Subject: {c['subject']}] ---\n{c['text']}"
@@ -243,7 +238,7 @@ class AviationAIEngine:
 
         return None
 
-    def query_knowledge_base(self, text: str) -> Optional[Dict[str, Any]]:
+    def query_knowledge_base(self, text: str) -> dict[str, Any] | None:
         """
         Resolves institutional and regulatory queries using structured verified sources
         from knowledge_base.json (Courses, DGCA rules, exams, medicals, flying hours, FAQs).
@@ -325,10 +320,6 @@ class AviationAIEngine:
                 "### 🛩️ **DGCA CPL 200 Flying Hours Distribution**\n\n"
                 "As per DGCA Aircraft Rules 1937 (Schedule II, Section J), a minimum of **200 logged flying hours** is mandatory for the issue of a Commercial Pilot License (Aeroplanes):\n\n"
                 f"{breakdown_list}\n\n"
-                "#### ✈️ Fleet Flown at Airborne Aviation Academy:\n"
-                "- **Single-Engine Primary:** Cessna 172R / 172S Glass Cockpit (Garmin G1000)\n"
-                "- **Multi-Engine Endorsement:** Piper Seneca V & Diamond DA42\n"
-                "- **Flight Simulator:** DGCA Level-5 FAA-approved FNPT-II simulator for instrument rating drills\n\n"
                 "📖 **Referred Background Source Book:** Air Regulations: RK Bali 15th Edition (DGCA Aircraft Rules 1937, Schedule II, Section J)"
             )
             return {
@@ -498,17 +489,36 @@ class AviationAIEngine:
 
         return None
 
-    def answer_query(self, message: str, persona: StudentPersona = StudentPersona.GROUND_SCHOOL_CADET) -> Dict[str, Any]:
+    def answer_query(self, message: str, persona: StudentPersona = StudentPersona.GROUND_SCHOOL_CADET, chat_history: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Processes student query using modular Google ADK Supervisor with Persona context"""
         distress = self.detect_distress(message)
         if distress:
             return distress
+        guard = safety.precheck(message)
+        if guard and guard[1] is not None:
+            resp = guard[1]
+            resp["escalation"] = {
+                "needed": False,
+                "whatsapp_url": f"https://wa.me/{self.kb['academy']['whatsapp_number'].replace('+', '')}",
+                "whatsapp_display": self.kb["academy"]["whatsapp_display"],
+                "phone_helpline": self.kb["academy"]["phone_helpline"],
+            }
+            return resp
+        # Episodic memory: resolve short follow-ups ("explain more", "what about over 40?") using the last user turn.
+        routed_message = message
+        if chat_history and len(message.split()) <= 5:
+            prev = [t["text"] for t in chat_history if t.get("role") == "user"]
+            if prev and not safety.needs_clarification(message):
+                routed_message = f"{prev[-1]} {message}"
         from backend.adk.base import ADKAgentContext
         persona_val = persona.value if hasattr(persona, "value") else str(persona)
-        ctx = ADKAgentContext(student_id="active_cadet", session_id="active_session", persona=persona_val)
-        return self.adk_supervisor.run(message, context=ctx)
+        ctx = ADKAgentContext(student_id="active_cadet", session_id="active_session", persona=persona_val, chat_history=list(chat_history or []))
+        result = self.adk_supervisor.run(routed_message, context=ctx)
+        if safety.leaks_prompt(result.get("answer", "")):
+            return safety.injection_response()
+        return result
 
-    def _legacy_answer_query(self, message: str) -> Dict[str, Any]:
+    def _legacy_answer_query(self, message: str) -> dict[str, Any]:
         """Legacy direct procedural query processor"""
         text = message.strip()
         distress = self.detect_distress(text)
@@ -679,9 +689,9 @@ class AviationAIEngine:
             )
 
             if len(rag_results) > 1:
-                answer_body += f"#### 🔍 Additional Technical References:\n" + "\n\n".join(sources_md[1:]) + "\n\n"
+                answer_body += "#### 🔍 Additional Technical References:\n" + "\n\n".join(sources_md[1:]) + "\n\n"
 
-            answer_body += f"📚 **Referenced DGCA Textbooks:**\n" + "\n".join([f"- {c}" for c in citations])
+            answer_body += "📚 **Referenced DGCA Textbooks:**\n" + "\n".join([f"- {c}" for c in citations])
 
             chips = ["Explain Further", "Related DGCA Question", "Connect with Ground Instructor", "CPL Course Details"]
             return {"answer": answer_body, "chips": chips, "escalation": escalation}

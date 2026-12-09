@@ -1,14 +1,14 @@
-import os
 import re
 import sqlite3
 import time
-import pymupdf
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import Any
+
+import pymupdf
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "aviation_rag.db"
-BOOKS_DIR = BASE_DIR / "data" / "Books" 
+BOOKS_DIR = BASE_DIR / "data" / "Books"
 
 # Book definitions mapping filenames to Subject and Display Title
 BOOK_METADATA = {
@@ -79,6 +79,24 @@ BOOK_METADATA = {
     }
 }
 
+import re as _re
+
+_MCQ_HEADER = _re.compile(r"^\s*(\d+\s+)?(\d+\s+)?(questions?|answers?)\b|^\s*answers?\s+\d+", _re.I)
+_OPTION_LINES = _re.compile(r"(?:^|\s)[a-d]\.\s", _re.I)
+
+def is_non_prose_chunk(text: str) -> bool:
+    """MCQ banks, answer keys, fill-in-the-blank exercises and TOCs are not theory prose."""
+    t = text.strip()
+    if _MCQ_HEADER.match(t[:80]):
+        return True
+    if len(_OPTION_LINES.findall(t)) >= 4:
+        return True
+    if "insert the missing words" in t.lower() or ". . . ." in t or t.count("....") >= 2:
+        return True
+    head = t[:200].lower()
+    return bool(_re.search(r"\bq\s*\d+\b.*\banswer", head)) or bool(_re.match(r"^(answers?|questions?)\s*[0-9\n]", head))
+
+
 class AviationRAGPipeline:
     def __init__(self, db_path: Path = DB_PATH):
         self.db_path = db_path
@@ -146,7 +164,7 @@ class AviationRAGPipeline:
                 END;
             """)
 
-    def chunk_text(self, text: str, target_size: int = 1000, overlap: int = 150) -> List[str]:
+    def chunk_text(self, text: str, target_size: int = 1000, overlap: int = 150) -> list[str]:
         """
         Splits text into coherent chunks targeting ~1000 characters while preserving sentence/paragraph boundaries.
         """
@@ -165,7 +183,7 @@ class AviationRAGPipeline:
             p = p.strip()
             if not p:
                 continue
-            
+
             p_len = len(p)
             if current_len + p_len <= target_size:
                 current_chunk.append(p)
@@ -266,7 +284,7 @@ class AviationRAGPipeline:
         doc.close()
         return total_chunks
 
-    def index_all_digital_books(self) -> Dict[str, Any]:
+    def index_all_digital_books(self) -> dict[str, Any]:
         """
         Indexes all digital PDF books in the collection.
         """
@@ -291,7 +309,7 @@ class AviationRAGPipeline:
             "elapsed_seconds": round(elapsed, 2)
         }
 
-    def search(self, query: str, top_k: int = 5, subject_filter: Optional[str] = None) -> List[Dict[str, Any]]:
+    def search(self, query: str, top_k: int = 5, subject_filter: str | None = None) -> list[dict[str, Any]]:
         """
         Executes hybrid BM25 full-text search against the DGCA aviation textbooks.
         Requires meaningful aviation query terms.
@@ -306,7 +324,7 @@ class AviationRAGPipeline:
             "calculated", "during", "associated", "affect", "affects", "relative", "operating",
             "operate", "provide", "counteract", "required", "formation", "determine", "significant"
         }
-        
+
         words = re.sub(r'[^a-zA-Z0-9\s]', '', query).split()
         cleaned_words = [w for w in words if len(w) > 2 and w.lower() not in STOPWORDS]
         if not cleaned_words:
@@ -315,8 +333,11 @@ class AviationRAGPipeline:
         if not cleaned_words:
             return []
 
-        # Build FTS match expression: require matching high-value terms (up to 8)
-        match_query = " OR ".join([f'"{w}"*' for w in cleaned_words[:8]])
+        # Strict AND over high-value terms first; relax to OR only as a recall fallback.
+        terms = cleaned_words[:8]
+        and_query = " AND ".join([f'"{w}"*' for w in terms])
+        or_query = " OR ".join([f'"{w}"*' for w in terms])
+        match_query = and_query
 
         sql = """
             SELECT 
@@ -337,7 +358,7 @@ class AviationRAGPipeline:
             params.append(f"%{subject_filter}%")
 
         # Fetch extra candidates to rank substantive explanatory chunks over TOCs or empty quizzes
-        fetch_limit = top_k * 3
+        fetch_limit = top_k * 6
         sql += " ORDER BY rank_score ASC LIMIT ?;"
         params.append(fetch_limit)
 
@@ -345,6 +366,10 @@ class AviationRAGPipeline:
         try:
             with self._get_connection() as con:
                 rows = con.execute(sql, params).fetchall()
+                usable = [r for r in rows if not is_non_prose_chunk(r[4].strip())]
+                if len(usable) < top_k and len(terms) > 1:
+                    params[0] = or_query
+                    rows = con.execute(sql, params).fetchall()
                 candidates = []
                 for row in rows:
                     text_sample = row[4].strip()
@@ -370,7 +395,7 @@ class AviationRAGPipeline:
 
         return results
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Returns total books, pages and chunk counts in RAG database"""
         with self._get_connection() as con:
             book_rows = con.execute("SELECT id, title, subject, total_pages, indexed_pages, status FROM books;").fetchall()

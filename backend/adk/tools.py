@@ -108,8 +108,8 @@ class VectorSearchRaptorTool(ADKTool):
 
 class StructuredAviationCatalogTool(ADKTool):
     """
-    Queries structured aviation data: CPL/ATPL course fees (₹42L-₹48L), bank loan tie-ups,
-    fleet details (Cessna 172 Glass Cockpit), and medical requirements.
+    Queries structured aviation data: CPL/ATPL course information and medical requirements.
+    Fee, loan and fleet details are only given as counsellor-verified guidance.
     """
     def __init__(self, kb_path: str = "backend/knowledge_base.json"):
         self.kb_path = kb_path

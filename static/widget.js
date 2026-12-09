@@ -358,6 +358,12 @@
     heartbeatInterval = setInterval(sendHeartbeat, 15000);
   }
 
+  let lastUserQuery = "";
+
+  function safeUrl(u) {
+    return /^https?:\/\//i.test(u || "") ? u : "https://wa.me/";
+  }
+
   // Simple Markdown Parser
   function parseMarkdown(md) {
     if (!md) return "";
@@ -398,7 +404,11 @@
     html = html.replace(/^---$/gim, "<hr style='border:none;border-top:1px solid #e2e8f0;margin:10px 0;'>");
 
     // Links [text](url)
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" style="color:#2563eb;text-decoration:underline;">$1</a>');
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, text, url) {
+      const u = url.trim().replace(/&amp;/g, "&");
+      if (!/^(https?:\/\/|mailto:|tel:)/i.test(u)) return text;
+      return '<a href="' + escapeHtml(u) + '" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">' + text + '</a>';
+    });
 
     // Paragraph breaks
     html = html.replace(/\n\n/g, "<p></p>");
@@ -420,7 +430,7 @@
 
     // Multi-Agent Identifier Badge
     if (sender === "bot" && agentHandled) {
-      innerContent += `<div class="airborne-agent-pill">🤖 ${getAgentLabel(agentHandled)}</div>`;
+      innerContent += `<div class="airborne-agent-pill">🤖 ${escapeHtml(getAgentLabel(agentHandled))}</div>`;
     }
 
     innerContent += parseMarkdown(text);
@@ -457,21 +467,21 @@
         <div class="airborne-escalation-card">
           <div class="airborne-escalation-header">
             <span class="airborne-escalation-badge">Admissions Desk</span>
-            <span>${escalation.reason || "Speak with Senior Flight Instructor"}</span>
+            <span>${escapeHtml(escalation.reason || "Speak with Senior Flight Instructor")}</span>
           </div>
           <div class="airborne-escalation-desc">
             Direct priority channel for immediate loan sanction, medical assessment review & campus seat reservation.
           </div>
           <div class="airborne-escalation-actions">
-            <a href="${escalation.whatsapp_url}" target="_blank" class="airborne-btn-wa">
+            <a href="${escapeHtml(safeUrl(escalation.whatsapp_url))}" target="_blank" rel="noopener noreferrer" class="airborne-btn-wa">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.978-.276-.1-.476-.15-.676.15-.2.3-.776.978-.951 1.178-.175.2-.35.225-.651.075-.3-.15-1.267-.467-2.414-1.489-.893-.796-1.496-1.78-1.671-2.08-.175-.3-.019-.462.131-.611.136-.134.301-.35.451-.525.15-.175.2-.3.3-.5.1-.2.05-.375-.025-.525-.075-.15-.676-1.63-.926-2.232-.244-.585-.492-.505-.676-.514-.175-.009-.376-.01-.576-.01s-.525.075-.801.375c-.276.3-1.052 1.028-1.052 2.508 0 1.48 1.077 2.91 1.228 3.11.15.2 2.119 3.237 5.134 4.54.717.31 1.277.496 1.713.634.72.228 1.375.196 1.893.118.577-.087 1.78-.727 2.03-1.43.25-.702.25-1.304.175-1.43-.075-.125-.276-.2-.576-.35z"/>
                 <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.174L2 22l4.98-1.39A9.957 9.957 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18.2c-1.64 0-3.17-.46-4.48-1.27l-.32-.2-2.96.83.84-2.88-.21-.34A8.176 8.176 0 0 1 3.8 12c0-4.52 3.68-8.2 8.2-8.2 4.52 0 8.2 3.68 8.2 8.2 0 4.52-3.68 8.2-8.2 8.2z"/>
               </svg>
               Chat on WhatsApp
             </a>
-            <a href="tel:${escalation.phone_helpline || '+919953777320'}" class="airborne-btn-phone">
-              📞 Call ${escalation.phone_helpline || 'Helpline'}
+            <a href="tel:${escapeHtml(String(escalation.phone_helpline || '+919953777320').replace(/[^0-9+]/g, ''))}" class="airborne-btn-phone">
+              📞 Call ${escapeHtml(escalation.phone_helpline || 'Helpline')}
             </a>
             <button type="button" class="airborne-btn-callback" onclick="window.AirborneChat.openCallbackModal()">
               ⚡ Request 15-Min Callback
@@ -492,6 +502,33 @@
 
     innerContent += `</div><span class="airborne-msg-time">${timeStr}</span>`;
     msgDiv.innerHTML = innerContent;
+    msgDiv.querySelectorAll(".airborne-chip").forEach(btn => {
+      btn.addEventListener("click", () => window.AirborneChat.send(btn.getAttribute("data-chip")));
+    });
+    if (sender === "bot" && text && text.length > 40 && lastUserQuery) {
+      const flagBtn = document.createElement("button");
+      flagBtn.type = "button";
+      flagBtn.className = "airborne-flag-btn";
+      flagBtn.textContent = "🚩 Flag answer as wrong / unhelpful";
+      const q = lastUserQuery;
+      flagBtn.addEventListener("click", async () => {
+        const reason = window.prompt("Optional: what was wrong with this answer?") || "";
+        try {
+          await fetch(`${apiBase}/api/feedback/flag`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              student_id: studentId, query: q, answer: text, reason,
+              confidence: underTheHood ? underTheHood.confidence_score : null,
+              citations: underTheHood ? { book: underTheHood.primary_book, page: underTheHood.page_number } : null
+            })
+          });
+          flagBtn.textContent = "✅ Flagged for instructor review";
+          flagBtn.disabled = true;
+        } catch (e) { flagBtn.textContent = "Could not flag - try again"; }
+      });
+      msgDiv.appendChild(flagBtn);
+    }
     messagesEl.appendChild(msgDiv);
     messagesEl.scrollTop = messagesEl.scrollHeight;
 
@@ -532,6 +569,7 @@
 
     lastUserActivity = Date.now();
     inputEl.value = "";
+    lastUserQuery = text;
     appendMessage("user", text);
     showTypingIndicator();
 
@@ -652,27 +690,7 @@
       if (personaSelect) personaSelect.value = p;
     },
     getPersona: () => currentPersona,
-    openCallbackModal: () => callbackModal.classList.add("active"),
-    resetCap: async () => {
-      try {
-        const res = await fetch(`${apiBase}/api/session/reset`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ student_id: studentId })
-        });
-        const data = await res.json();
-        remainingSeconds = data.remaining_seconds;
-        isCapped = false;
-        inputEl.disabled = false;
-        sendBtn.disabled = false;
-        inputContainer.classList.remove("disabled");
-        inputEl.placeholder = "Ask about CPL fees, DGCA syllabus, medicals...";
-        const capBanner = document.getElementById("airborne-cap-banner");
-        if (capBanner) capBanner.remove();
-        updateTimerUI();
-        appendMessage("bot", "🔄 Your daily 30-minute AI interaction session has been reset for testing!");
-      } catch (e) {}
-    }
+    openCallbackModal: () => callbackModal.classList.add("active")
   };
 
   // Kickoff initialization

@@ -728,12 +728,11 @@
 /* Responsive adjustments */
 @media (max-width: 480px) {
   .airborne-widget-window {
-    width: 100vw;
-    height: 100vh;
-    max-width: 100vw;
-    max-height: 100vh;
-    bottom: 0;
-    right: 0;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: 100%;
+    max-height: 100dvh;
     border-radius: 0;
   }
   .airborne-launcher {
@@ -895,3 +894,13 @@
   color: #1d4ed8;
   margin-bottom: 6px;
 }
+
+/* Mobile overflow hardening */
+.airborne-widget-root, .airborne-widget-root *, .airborne-widget-window, .airborne-widget-window * { box-sizing: border-box; }
+.airborne-header-top, .airborne-brand, .airborne-brand-info, .airborne-persona-bar { min-width: 0; }
+.airborne-persona-select { min-width: 0; max-width: 58%; text-overflow: ellipsis; }
+.airborne-input { min-width: 0; width: 100%; }
+.airborne-send-btn, .airborne-header-actions { flex-shrink: 0; }
+
+.airborne-flag-btn { background: none; border: none; color: #64748b; font-size: 11px; cursor: pointer; padding: 2px 0; text-align: left; }
+.airborne-flag-btn:hover { color: #b91c1c; text-decoration: underline; }

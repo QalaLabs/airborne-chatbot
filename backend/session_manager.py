@@ -1,13 +1,16 @@
-import time
-import sqlite3
 import hashlib
+import sqlite3
+import time
 from datetime import date
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DAILY_CAP_SECONDS = 30 * 60  # 30 minutes = 1800 seconds
-DB_PATH = BASE_DIR / "data" / "aviation_rag.db" 
+import os
+
+# Configurable by Airborne (server-side). Default 30 minutes. Time is counted via heartbeat only.
+DAILY_CAP_SECONDS = int(os.environ.get("DAILY_CAP_SECONDS", 30 * 60))
+DB_PATH = BASE_DIR / "data" / "aviation_rag.db"
 
 class SessionManager:
     def __init__(self, db_path: Path = DB_PATH):
@@ -39,14 +42,14 @@ class SessionManager:
     def _get_today_str(self) -> str:
         return date.today().isoformat()
 
-    def _hash_ip(self, ip: Optional[str]) -> str:
+    def _hash_ip(self, ip: str | None) -> str:
         if not ip:
             return "unknown"
         # Extract first IP in X-Forwarded-For chain
         raw_ip = ip.split(",")[0].strip()
         return hashlib.sha256(raw_ip.encode("utf-8")).hexdigest()[:16]
 
-    def get_session(self, student_id: str, client_ip: Optional[str] = None) -> Dict[str, Any]:
+    def get_session(self, student_id: str, client_ip: str | None = None) -> dict[str, Any]:
         today = self._get_today_str()
         ip_hash = self._hash_ip(client_ip)
 
@@ -100,7 +103,7 @@ class SessionManager:
             "percentage_used": round((used_seconds / DAILY_CAP_SECONDS) * 100, 1)
         }
 
-    def record_activity(self, student_id: str, elapsed_seconds: int = 15, client_ip: Optional[str] = None) -> Dict[str, Any]:
+    def record_activity(self, student_id: str, elapsed_seconds: int = 15, client_ip: str | None = None) -> dict[str, Any]:
         """
         Record interaction activity and persist to SQLite with IP attribution.
         """
@@ -133,7 +136,7 @@ class SessionManager:
             "percentage_used": round((new_used / DAILY_CAP_SECONDS) * 100, 1)
         }
 
-    def check_can_interact(self, student_id: str, client_ip: Optional[str] = None) -> bool:
+    def check_can_interact(self, student_id: str, client_ip: str | None = None) -> bool:
         session = self.get_session(student_id, client_ip)
         return not session["is_capped"]
 

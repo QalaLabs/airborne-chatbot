@@ -1,6 +1,7 @@
 import re
 from typing import Dict, Any, Optional
 from backend.models.student_profile import StudentPersona
+from backend.agents import safety
 
 class RegulatoryVerifierAgent:
     """
@@ -83,7 +84,7 @@ class RegulatoryVerifierAgent:
             }
 
         # 3. DGCA Computer Number & eGCA
-        if any(w in lower for w in ["computer number", "egca", "computer no"]):
+        if safety.has_word(lower, ["computer number", "egca", "computer no"]):
             cn = self.kb["dgca_syllabus_and_rules"]["computer_number"]
             reqs = "\n".join([f"- {r}" for r in cn["requirements"]])
             ans = (
@@ -110,7 +111,7 @@ class RegulatoryVerifierAgent:
             }
 
         # 4. DGCA Syllabus, 5 Subjects, and Exam Pattern / Passing Marks
-        if any(w in lower for w in ["5 subject", "five subject", "dgca subject", "passing mark", "pass percentage", "pariksha", "exam pattern", "negative marking"]) or ("syllabus" in lower and "cpl" in lower):
+        if safety.has_word(lower, ["5 subject", "five subject", "dgca subject", "passing mark", "pass percentage", "pariksha", "exam pattern", "negative marking"]) or ("syllabus" in lower and "cpl" in lower):
             exams = self.kb["dgca_syllabus_and_rules"]["dgca_exams"]
             gs = next((c for c in self.kb["courses"] if c["id"] == "ground-school"), None)
             subjects_list = "\n".join([f"{i+1}. **{s}**" for i, s in enumerate(gs["subjects_covered"])]) if gs else ""
@@ -142,7 +143,7 @@ class RegulatoryVerifierAgent:
             }
 
         # 5. DGCA Class 1 & Class 2 Medicals, Eye Vision & Lasik
-        if any(w in lower for w in ["medical", "medicals", "class 1", "class 2", "eye test", "vision", "lasik", "spectacle", "glasses"]):
+        if safety.has_word(lower, ["medical", "medicals", "class 1", "class 2", "eye test", "vision", "lasik", "spectacle", "glasses"]):
             med = self.kb["dgca_syllabus_and_rules"]["medicals"]
             c2 = med["class_2"]
             c1 = med["class_1"]
@@ -177,17 +178,13 @@ class RegulatoryVerifierAgent:
             }
 
         # 6. Flying Hours Breakdown (200 Hours)
-        if any(w in lower for w in ["200 hour", "200 flying hour", "flying hour breakdown", "flying breakdown", "solo hour", "pic hour", "cross country hour", "night flying"]):
+        if safety.has_word(lower, ["200 hour", "200 flying hour", "flying hour breakdown", "flying breakdown", "solo hour", "pic hour", "cross country hour", "night flying"]):
             fb = self.kb["dgca_syllabus_and_rules"]["flying_hour_breakdown"]
             breakdown_list = "\n".join([f"- **{b.split(':')[0]}**: {b.split(':')[1]}" for b in fb["breakdown"]])
             ans = (
                 "### 🛩️ **DGCA CPL 200 Flying Hours Distribution**\n\n"
                 "As per DGCA Aircraft Rules 1937 (Schedule II, Section J), a minimum of **200 logged flying hours** is mandatory for the issue of a Commercial Pilot License (Aeroplanes):\n\n"
                 f"{breakdown_list}\n\n"
-                "#### ✈️ Fleet Flown at Airborne Aviation Academy:\n"
-                "- **Single-Engine Primary:** Cessna 172R / 172S Glass Cockpit (Garmin G1000)\n"
-                "- **Multi-Engine Endorsement:** Piper Seneca V & Diamond DA42\n"
-                "- **Flight Simulator:** DGCA Level-5 FAA-approved FNPT-II simulator for instrument rating drills\n\n"
                 "📖 **Referred Background Source Book:** Air Regulations: RK Bali 15th Edition (DGCA Aircraft Rules 1937, Schedule II, Section J)"
             )
             return {
@@ -233,7 +230,7 @@ class RegulatoryVerifierAgent:
             }
 
         # 8. Career FAQs: Pilot Salary in India
-        if any(w in lower for w in ["salary", "pilot salary", "how much does a pilot earn", "earnings", "pay"]):
+        if safety.has_word(lower, ["salary", "pilot salary", "how much does a pilot earn", "earnings", "pay"]):
             faq = next((f for f in self.kb["career_faqs"] if "starting salary" in f["question"].lower()), None)
             ans = (
                 "### 💵 **Commercial Pilot Salary Breakdown in India**\n\n"
@@ -264,7 +261,7 @@ class RegulatoryVerifierAgent:
             }
 
         # 9. Career FAQs: Age Limits
-        if any(w in lower for w in ["age limit", "minimum age", "maximum age", "upper age", "how old"]):
+        if safety.has_word(lower, ["age limit", "minimum age", "maximum age", "upper age", "how old"]):
             faq = next((f for f in self.kb["career_faqs"] if "minimum age" in f["question"].lower()), None)
             ans = (
                 "### 📅 **Age Criteria for Pilot Training in India**\n\n"
@@ -291,7 +288,7 @@ class RegulatoryVerifierAgent:
             }
 
         # 10. Career FAQs: Airline Hiring Demand & Industry Scope
-        if any(w in lower for w in ["hiring demand", "airline demand", "scope", "market demand", "pilot shortage", "job opportunity"]):
+        if safety.has_word(lower, ["hiring demand", "airline demand", "scope", "market demand", "pilot shortage", "job opportunity"]):
             faq = next((f for f in self.kb["career_faqs"] if "hiring demand" in f["question"].lower()), None)
             ans = (
                 "### 🚀 **Aviation Industry Growth & Pilot Hiring Boom in India**\n\n"
@@ -318,7 +315,7 @@ class RegulatoryVerifierAgent:
             }
 
         # 11. Academy Information & Campus Hubs
-        if any(w in lower for w in ["about academy", "location", "locations", "where are you", "ground center", "flying base", "contact academy"]):
+        if safety.has_word(lower, ["about academy", "location", "locations", "where are you", "ground center", "flying base", "contact academy"]):
             acad = self.kb["academy"]
             locs = "\n".join([f"- {loc}" for loc in acad["locations"]])
             ans = (
