@@ -38,7 +38,7 @@ gcloud run deploy $SERVICE_NAME `
     --allow-unauthenticated `
     --service-account $SERVICE_ACCOUNT `
     --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest" `
-    --set-env-vars "GEMINI_MODEL=gemini-1.5-flash" `
+    --set-env-vars "GEMINI_MODEL=gemini-3.1-flash-lite" `
     --min-instances 0 `
     --max-instances 5 `
     --memory 1Gi `

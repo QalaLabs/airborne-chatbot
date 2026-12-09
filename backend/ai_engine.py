@@ -506,7 +506,8 @@ class AviationAIEngine:
             return resp
         # Episodic memory: resolve short follow-ups ("explain more", "what about over 40?") using the last user turn.
         routed_message = message
-        if chat_history and len(message.split()) <= 5:
+        is_handoff = bool(re.search(r"\b(talk|speak|call|connect|chat)\b.*\b(counsell?or|instructor|advisor|human|whatsapp|phone)\b", message, re.I))
+        if chat_history and len(message.split()) <= 5 and not is_handoff:
             prev = [t["text"] for t in chat_history if t.get("role") == "user"]
             if prev and not safety.needs_clarification(message):
                 routed_message = f"{prev[-1]} {message}"

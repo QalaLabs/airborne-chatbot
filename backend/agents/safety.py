@@ -60,8 +60,8 @@ FRAUD_PATTERNS: list[re.Pattern] = [re.compile(p, _I) for p in [
 
 PLACEMENT_PATTERNS: list[re.Pattern] = [re.compile(p, _I) for p in [
     r"\bplacements?\b",
-    r"\b(job|jobs|employment)\b.{0,25}\b(guarantee\w*|assured|assurance|promise\w*)\b",
-    r"\bguarantee\w*\b.{0,25}\b(job|jobs|placement|employment)\b",
+    r"\b(job|jobs|employment)\b.{0,25}\b(g(?:u?ar[au]nt|uarant)\w*|assured|assurance|promise\w*)\b",
+    r"\bg(?:u?ar[au]nt|uarant)\w*\b.{0,25}\b(job|jobs|placement|employment)\b",
     r"\b(will|can)\s+(i|you)\s+get\s+(a\s+)?(job|placed)\b",
 ]]
 

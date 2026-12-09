@@ -22,7 +22,7 @@ COMPLEX_PATTERNS = [
     re.compile(r'(fail|reject|appeal)\b.*(medical|class 1|class 2)', re.I),
     re.compile(r'cadet\b.*(interview|prep|indigo|air india|spicejet|adapt|compass|selection|assessment)', re.I),
     re.compile(r'(indigo|air india|spicejet)\b.*cadet', re.I),
-    re.compile(r'(talk|speak|call|connect)\b.*(human|counselor|advisor|agent|person|instructor|desk|phone|whatsapp)', re.I),
+    re.compile(r'(talk|speak|call|connect)\b.*(human|counsell?or|advisor|agent|person|instructor|desk|phone|whatsapp)', re.I),
     re.compile(r'(call|phone|whatsapp)\s*(me|now|back)', re.I),
     re.compile(r'(discount|concession|scholarship|negotiat|waiver|fee reduction)', re.I),
     re.compile(r'(foreign|faa|caa|sacaa|easa|conversion|convert)\b.*(license|cpl|dgca)', re.I)
@@ -238,6 +238,24 @@ class IntentRouter:
             res["escalation"] = default_escalation
             res["agent_handled"] = "RegulatoryVerifierAgent"
             return res
+
+        # 2b. Direct Human / Counsellor / Ground Instructor Handoff
+        if re.match(r"^(talk|speak|call|connect)\s+to\b", lower) and re.search(r"\b(counsell?or|instructor|advisor|human|desk|team)\b", lower):
+            esc = self.generate_escalation_data(text, "Direct request to connect with an Airborne advisor")
+            return {
+                "answer": (
+                    "### 📞 **Connect with Airborne Aviation Academy**\n\n"
+                    "Our senior flight training counsellors and ground instructors are available to help you directly:\n\n"
+                    f"- **WhatsApp:** [{esc['whatsapp_display']}]({esc['whatsapp_url']})\n"
+                    f"- **Helpline:** `{esc['phone_helpline']}` / `{esc['alternate_phone']}`\n"
+                    f"- **Email:** `{esc['email']}`\n\n"
+                    "Click the WhatsApp link above or call our helpline for immediate assistance."
+                ),
+                "chips": ["CPL Course Details", "Fee Breakdown & Loans", "Class 1 & 2 Medicals", "DGCA 5 Subjects"],
+                "escalation": esc,
+                "under_the_hood": None,
+                "agent_handled": "HumanHandoff",
+            }
 
         # 3. Official DGCA Portal Restriction Policy (Zero Web Scraping)
         if self.regulatory_verifier.is_external_web_request(text):
