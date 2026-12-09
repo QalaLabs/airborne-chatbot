@@ -14,6 +14,35 @@ from backend.services.gemini_service import gemini_service
 DEFAULT_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
 
+_SOURCE_LINE_RE = re.compile(
+    r"^\s*(?:📖|📚)\s*\*{0,2}(?:Referred (?:Background )?Source(?: Book)?|Referenced DGCA Textbooks):?\*{0,2}\s*(.+?)\s*$",
+    re.M,
+)
+
+
+def _move_sources_under_hood(result: dict[str, Any]) -> dict[str, Any]:
+    """Strip inline source-citation lines from the visible answer and ensure they live in under_the_hood."""
+    ans = result.get("answer") or ""
+    sources = [m.group(1).strip() for m in _SOURCE_LINE_RE.finditer(ans)]
+    if sources:
+        cleaned = _SOURCE_LINE_RE.sub("", ans)
+        cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+        result["answer"] = cleaned
+        uth = result.get("under_the_hood")
+        if not isinstance(uth, dict):
+            result["under_the_hood"] = {
+                "matched": True,
+                "confidence_score": 100.0,
+                "retrieval_method": "Verified Knowledge Base",
+                "primary_book": sources[0],
+                "page_number": None,
+                "subject": result.get("agent_handled") or "DGCA Curriculum",
+                "chunk_excerpt": sources[0],
+            }
+        elif not uth.get("primary_book"):
+            uth["primary_book"] = sources[0]
+    return result
+
 # Comprehensive regex patterns for high-intent complex escalations
 COMPLEX_PATTERNS = [
     re.compile(r'(loan|emi|financ|sbi|hdfc|bank)\b.*(approv|sanction|interest|amount|collateral|moratorium|lakh|crore)', re.I),
@@ -517,7 +546,7 @@ class AviationAIEngine:
         result = self.adk_supervisor.run(routed_message, context=ctx)
         if safety.leaks_prompt(result.get("answer", "")):
             return safety.injection_response()
-        return result
+        return _move_sources_under_hood(result)
 
     def _legacy_answer_query(self, message: str) -> dict[str, Any]:
         """Legacy direct procedural query processor"""

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import urllib.parse
 import urllib.request
 from typing import Dict, Any, List, Optional
@@ -78,14 +79,20 @@ class TheoryTutorAgent:
             "The student is converting a foreign license (FAA/EASA) to DGCA CPL. Highlight India-specific airspace regulations and composite exam nuances."
         )
 
+        is_deep_dive = bool(re.search(r"\b(deep\s*dive|explain\s+(?:more|further)|in\s+detail)\b", question, re.I))
+        length_guidance = (
+            "The student asked for a DEEP DIVE. Provide a thorough, structured explanation with mechanics, key formulas, and DGCA exam traps."
+            if is_deep_dive else
+            "Keep the answer CRISP and high-signal (max 2–4 short sentences or 3–5 tight bullet points). Do NOT write long paragraphs, preambles, or unrequested quizzes. "
+            "End with a brief 1-line offer to deep dive if the concept has exam nuances (e.g., '*Want a deep dive into the mechanics or DGCA exam traps on this?*')."
+        )
+
         system_instruction = (
             "You are the Senior Flight Ground Instructor at Airborne Aviation Academy (DGCA Approved Pilot Training Institute).\n"
             f"Target Student Persona: {persona_guidance}\n\n"
-            "Explain the student's doubt thoroughly, accurately, and professionally based strictly on the provided verified DGCA textbook excerpts.\n"
-            "Keep the response concise, direct, and focused strictly on answering the query (2 to 3 concise paragraphs or bullet points). Do NOT output unrequested quiz questions, practice exams, or lengthy preambles.\n"
-            "You MUST state at the beginning: '📖 **Referred Background Source Book:** [Book Title], Page [Number] ([Subject])'.\n"
-            "Always cite textbook titles and page numbers in bold (e.g. **Oxford Aviation Academy: Meteorology, Page 135**).\n"
-            "End with: '📚 **Referenced DGCA Textbooks:** [Book Title] (Page [Number])'."
+            "Answer the student's doubt accurately based strictly on the provided verified DGCA textbook excerpts.\n"
+            f"{length_guidance}\n"
+            "Do NOT include 'Referred Background Source', 'Referenced DGCA Textbooks', or raw citation headers in your reply (sources are shown separately in the Under the Hood panel)."
         )
 
         user_prompt = f"Student Question: {question}\n\nVerified DGCA Textbook Excerpts:\n{formatted_context}"
@@ -153,7 +160,7 @@ class TheoryTutorAgent:
         if matched_quiz:
             quiz_engine.last_quiz = matched_quiz
 
-        default_chips = ["Explain Further", "🎯 Quiz Me on this Topic", "CPL Ground School", "Class 1 & 2 Medicals"]
+        default_chips = ["Deep Dive", "🎯 Quiz Me on this Topic", "CPL Ground School", "Class 1 & 2 Medicals"]
 
         # Try Gemini LLM generation if key is configured
         gemini_ans = self.generate_with_gemini(message, rag_results, persona)
