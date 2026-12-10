@@ -115,7 +115,7 @@
       "class_2": {
         "description": "Initial medical examination for aspiring pilots conducted by DGCA-empanelled civil Class 2 doctors.",
         "tests_included": "Blood routine, Lipid profile, Urine RE/ME, Pure Tone Audiometry (hearing), ECG, Chest X-ray, Detailed Eye test (refraction, fundus, color vision).",
-        "validity": "2 years (24 months) for pilots under 40 years of age.",
+        "validity": "2 years (24 months) under age 40; 1 year (12 months) for age 40 and above.",
         "outcome": "Fit certificate + CA-35 forwarded to DGCA Medical Cell for permanent PMR file creation."
       },
       "class_1": {
@@ -127,7 +127,8 @@
           "Designated civil empanelled hospitals for re-examinations"
         ],
         "prerequisite": "Valid DGCA Class 2 Medical Assessment file number.",
-        "vision_criteria": "6/6 corrected with glasses or contact lenses. Lasik surgery is permitted after age 18 if post-op stability criteria (>6 months) are fulfilled as per DGCA circular."
+        "validity": "1 year (12 months) under age 40; 6 months for age 40 and above (single-pilot commercial / instructional operations).",
+        "vision_criteria": "6/9 or better in each eye separately and 6/6 binocularly (with or without glasses/contact lenses), plus N5 near vision. Lasik surgery is permitted after age 18 if post-op stability criteria (>6 months) are fulfilled as per DGCA circular."
       }
     },
     "flying_hour_breakdown": {

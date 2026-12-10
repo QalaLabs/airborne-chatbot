@@ -158,6 +158,7 @@ class RegulatoryVerifierAgent:
                 f"- **Outcome:** {c2['outcome']}\n\n"
                 "#### 2️⃣ **Class 1 Medical (Commercial Pilot Level):**\n"
                 f"- **Purpose:** {c1['description']}\n"
+                f"- **Validity:** {c1['validity']}\n"
                 f"- **Authorized Centers:**\n{centers}\n"
                 f"- **Vision Standard:** {c1['vision_criteria']}\n\n"
                 "> 💡 *Important: You must obtain your Class 2 Medical Assessment and DGCA PMR file number before booking an appointment for Class 1 Medical.*\n\n"
